@@ -347,9 +347,15 @@ function renta(c,t){const y=t.getFullYear();const ag=t<new Date(y,9,27)?y-1:y; /
  const uvt=UVT[ag]||UVT[2027];const tope=1400*uvt;
  const ing=D.movs.filter(x=>x.t==='ing'&&x.f.startsWith(ag+'-')).reduce((a,x)=>a+x.m,0);
  let rest=0;if(ag===y)for(let m=t.getMonth();m<12;m++)for(const d of[c.d1,c.d2])if(dayIn(y,m,d)>t)rest++;
- const proy=Math.max(ing+c.sal*rest,c.sal*24);
+ let primas=0;if(ag===y){if(!primaRec(y,5)&&t<new Date(y,6,1))primas++;if(!primaRec(y,11)&&t<new Date(y,11,21))primas++}
+ const proy=Math.max(ing+c.sal*(rest+primas),c.sal*26);
  let fecha=null;const n=parseInt(c.dig);if(c.dig&&c.dig.length===2&&!isNaN(n)){const i=Math.ceil((n===0?100:n)/2)-1;if(ag===2026){const[m,d]=RENTA2027[i];fecha=new Date(2027,m,d)}else if(ag>2026){const[m,d]=RENTA2027[i];fecha=new Date(ag+1,m,d);fecha.aprox=true}}
  return{ag,uvt,tope,ing,proy,debe:proy>=tope,cerca:proy>=tope*.85,fecha,mensual:tope/12}}
+
+/* prima de servicios: medio sueldo mensual (= una quincena) en junio (hasta el 30) y diciembre (hasta el 20) */
+const primaRec=(y,m)=>D.movs.some(x=>x.t==='ing'&&x.cat==='Prima'&&x.f.startsWith(y+'-'+pad(m+1)));
+function primaInfo(c,t){const m=t.getMonth(),d=t.getDate();if((m===5&&d>=10)||(m===11&&d>=5&&d<=31)||(m===6&&d<=5&&!primaRec(t.getFullYear(),5)))
+ {const pm=m===6?5:m;if(!primaRec(t.getFullYear(),pm))return{mes:pm,monto:c.sal}}return null}
 
 /* ---------- render ---------- */
 let view='inicio';
@@ -381,6 +387,7 @@ function render(){
  const al=[];
  if(R_.debe&&R_.fecha&&diff(t,R_.fecha)>=0&&diff(t,R_.fecha)<=60)al.push([diff(t,R_.fecha)<=15?'bad':'mid',`Tu declaración de renta vence el ${dl(R_.fecha)} de ${R_.fecha.getFullYear()} (cédula terminada en ${c.dig}).`,`<button class="sm alt" data-go="analisis">Ver detalles</button>`]);
  if(R_.debe&&!c.dig)al.push(['mid',`Con tus ingresos tendrías que declarar renta por ${R_.ag}. Escribe los 2 últimos dígitos de tu cédula en Ajustes y te digo tu fecha.`,`<button class="sm alt" data-go="ajustes">Ir a Ajustes</button>`]);
+ const PR=primaInfo(c,t);if(PR&&c.sal>0)al.push(['mid',`En ${MESL[PR.mes]} te llega la prima (medio sueldo, unos ${fmt(PR.monto)}; por ley a más tardar el ${PR.mes===5?'30 de junio':'20 de diciembre'}). ¿Ya te llegó?`,`<button class="sm" data-prima="1">Sí, registrar ${fmt(PR.monto)}</button>`]);
  if(!M.salP&&M.s.getTime()<=t.getTime()&&diff(M.s,t)<=4&&c.sal>0)al.push(['mid',`¿Ya te llegó la quincena del ${dl(M.s)}?`,`<button class="sm" data-sal="1">Sí, registrar ${fmt(c.sal)}</button>`]);
  for(const b of M.bs){const dd=diff(t,b.due);
   if(dd<0)al.push(['bad',`${b.n} está vencido desde el ${dl(b.due)} (${fmt(b.avg)}).`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`]);
@@ -441,6 +448,8 @@ function renderAnalisis(M){
  $('aHor').innerHTML=H.count?`<p style="margin:0 0 8px">En los últimos 30 días hiciste <b>${H.count}</b> compras pequeñas (menos de ${fmt(c.hor)}) que suman <b>${fmt(H.total)}</b>. Al año serían unos <b>${fmt(H.total/30*365)}</b>.</p>`+H.list.slice(0,5).map(x=>`<div class="bill"><div class="nm"><b>${esc(x.n)}</b><span class="small">${x.c} veces</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">No vemos gastos hormiga en los últimos 30 días.</p>';
  // recomendaciones
  const R=[];const ing=Math.max(S.ing,c.sal*2);const aho2=ing-S.gas;
+ const prM=D.movs.find(x=>x.t==='ing'&&x.cat==='Prima'&&x.f.startsWith(ym));const prN=primaInfo(c,t);
+ if(prM||prN)R.push(['Plan para tu prima',`${prM?'Te llegó':'Te va a llegar'} la prima (${fmt(prM?prM.m:prN.monto)}). Una buena regla: la mitad a ahorro o a abonar deudas caras como la tarjeta, una parte para los gastos de ${t.getMonth()===11?'enero (matrículas, SOAT, impuestos)':'mitad de año'} y solo el resto para gustos.`]);
  if(ing>0){
   if(aho2<0)R.push(['Estás gastando más de lo que ganas',`Este mes vas ${fmt(-aho2)} por encima de tus ingresos. Revisa primero los gustos (${fmt(S.gus)}).`]);
   if(S.gus/ing>.3)R.push(['Tus gustos pasan del 30%',`Van ${Math.round(S.gus/ing*100)}% de tus ingresos. La regla 50/30/20 sugiere máximo 30%: serían ${fmt(ing*.3)}.`]);
@@ -513,6 +522,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(ds_.del){const i=D.movs.findIndex(y=>y.id===ds_.del);if(i<0)return;const[rm]=D.movs.splice(i,1);
   if(rm.bill){const bl=D.bills.find(y=>y.id===rm.bill);if(bl)for(const[k,v]of Object.entries(bl.pagos||{}))if(v===rm.m&&!rm._ym){delete bl.pagos[k];rm._ym=k}}
   save();render();toast('Movimiento borrado.',()=>{D.movs.push(rm);if(rm._ym){const bl=D.bills.find(y=>y.id===rm.bill);if(bl)bl.pagos[rm._ym]=rm.m}save();render()})}
+ if(ds_.prima){const c=C();D.movs.push({id:uid(),t:'ing',m:c.sal,cat:'Prima',w:'cta',d:'Prima de servicios',f:ds(today()),ts:Date.now()});save();render();toast('Prima registrada. Te recomiendo guardar al menos la mitad.')}
  if(ds_.sal){const c=C();const{s}=period(today());D.movs.push({id:uid(),t:'ing',m:c.sal,cat:'Salario',d:'Quincena',f:ds(s<=today()?s:today()),ts:Date.now()});save();render();toast('Quincena registrada.')}
 });
 
