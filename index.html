@@ -128,7 +128,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
     <div><label for="wD1">Primer pago (día)</label><input id="wD1" type="number" min="1" max="31" value="15"></div>
     <div><label for="wD2">Segundo pago (día)</label><input id="wD2" type="number" min="1" max="31" value="30"></div>
    </div>
-   <div class="row"><div><label for="wSaldo">¿Cuánto tienes hoy en tu cuenta?</label><input id="wSaldo" inputmode="numeric" placeholder="$ 0" autocomplete="off"></div><div><label for="wEfe">¿Y en efectivo?</label><input id="wEfe" inputmode="numeric" placeholder="$ 0" autocomplete="off"></div></div>
+   <div class="row"><div><label for="wSaldo">¿Cuánto tienes hoy en tu cuenta?</label><input id="wSaldo" inputmode="numeric" placeholder="$ 0" autocomplete="off"></div><div><label for="wEfe">¿Y por fuera de la cuenta?</label><input id="wEfe" inputmode="numeric" placeholder="$ 0" autocomplete="off"></div></div>
    <button class="wide" type="submit">Empezar</button>
   </form>
   <button class="alt wide" id="sampleBtn" type="button">Ver un ejemplo primero</button>
@@ -147,7 +147,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
  </div>
  <div class="figs" style="margin-bottom:14px">
   <div><span>En tu cuenta</span><strong id="fSaldo"></strong></div>
-  <div><span>En efectivo</span><strong id="fEfe"></strong></div>
+  <div><span>Por fuera de la cuenta</span><strong id="fEfe"></strong></div>
   <div><span>Obligatorios por pagar</span><strong id="fPend"></strong></div>
   <div><span>Gastado esta quincena</span><strong id="fGas"></strong></div>
  </div>
@@ -161,8 +161,8 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <div class="seg" role="group" aria-label="Tipo" style="grid-template-columns:1fr 1fr 1fr"><button type="button" id="tGas" aria-pressed="true">Gasto</button><button type="button" id="tIng" aria-pressed="false">Ingreso</button><button type="button" id="tTra" aria-pressed="false">Retiro</button></div>
   <form id="rForm">
    <label for="rAmt">Valor</label><input id="rAmt" class="money" inputmode="numeric" placeholder="$ 0" autocomplete="off" required>
-   <label id="rWL">¿De dónde sale?</label><div class="chips" id="rW"><button type="button" class="chip" data-w="cta" aria-pressed="true">Cuenta</button><button type="button" class="chip" data-w="efe" aria-pressed="false">Efectivo</button></div>
-   <p class="small" id="rTraH" hidden style="margin:10px 0 0">Pasa plata de tu cuenta a efectivo (por ejemplo, un retiro en cajero). No cuenta como gasto.</p>
+   <label id="rWL">¿De dónde sale?</label><div class="chips" id="rW"><button type="button" class="chip" data-w="cta" aria-pressed="true">Cuenta</button><button type="button" class="chip" data-w="efe" aria-pressed="false">Por fuera de la cuenta</button><button type="button" class="chip" data-w="ext" aria-pressed="false" id="wExt">No descontar</button></div><p class="small" id="extH" hidden style="margin:6px 0 0">Se guarda en tu historial y análisis, pero no resta de tu plata actual (por ejemplo, lo pagaste con plata del mes pasado o te lo regalaron).</p><div hidden></div>
+   <p class="small" id="rTraH" hidden style="margin:10px 0 0">Pasa plata de tu cuenta a lo que tienes por fuera (por ejemplo, un retiro en cajero). No cuenta como gasto.</p>
    <div id="rCatW"><label id="rCatL">Categoría</label><div class="chips" id="rCats"></div></div>
    <label for="rDesc">Detalle (opcional)</label><input id="rDesc" placeholder="Ej: tinto, Rappi, cine" autocomplete="off" list="descs"><datalist id="descs"></datalist>
    <label for="rDate">Fecha</label><input id="rDate" type="date">
@@ -204,7 +204,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
  </div>
  <div class="card" id="payBox" hidden>
   <h2 id="payTitle">Pagar</h2>
-  <form id="payForm"><label for="payMes">¿Qué mes estás pagando?</label><select id="payMes" required></select><label for="payAmt">¿Cuánto pagaste?</label><input id="payAmt" class="money" inputmode="numeric" autocomplete="off"><div class="row"><div><label for="payDate">¿Qué día lo pagaste?</label><input id="payDate" type="date"></div><div><label for="payW">¿De dónde salió?</label><select id="payW"><option value="cta">Cuenta</option><option value="efe">Efectivo</option></select></div></div><input type="hidden" id="payId">
+  <form id="payForm"><label for="payMes">¿Qué mes estás pagando?</label><select id="payMes" required></select><label for="payAmt">¿Cuánto pagaste?</label><input id="payAmt" class="money" inputmode="numeric" autocomplete="off"><div class="row"><div><label for="payDate">¿Qué día lo pagaste?</label><input id="payDate" type="date"></div><div><label for="payW">¿De dónde salió?</label><select id="payW"><option value="cta">Cuenta</option><option value="efe">Por fuera de la cuenta</option><option value="ext">No descontar (plata de antes o un regalo)</option></select></div></div><input type="hidden" id="payId">
   <div style="display:flex;gap:8px;margin-top:14px"><button type="submit">Marcar como pagado</button><button type="button" class="alt" id="payCancel">Cancelar</button></div></form>
  </div>
 </section>
@@ -228,7 +228,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <form id="cForm">
    <label for="cSal">Salario por quincena</label><input id="cSal" inputmode="numeric" autocomplete="off">
    <div class="row"><div><label for="cD1">Primer pago (día)</label><input id="cD1" type="number" min="1" max="31"></div><div><label for="cD2">Segundo pago (día)</label><input id="cD2" type="number" min="1" max="31"></div></div>
-   <div class="row"><div><label for="cSaldo">Con cuánto empezaste en la cuenta</label><input id="cSaldo" inputmode="numeric" autocomplete="off"></div><div><label for="cEfe">Con cuánto empezaste en efectivo</label><input id="cEfe" inputmode="numeric" autocomplete="off"></div></div>
+   <div class="row"><div><label for="cSaldo">Con cuánto empezaste en la cuenta</label><input id="cSaldo" inputmode="numeric" autocomplete="off"></div><div><label for="cEfe">Con cuánto empezaste por fuera de la cuenta</label><input id="cEfe" inputmode="numeric" autocomplete="off"></div></div>
    <p class="small" style="margin:6px 0 0">Es lo que tenías al empezar a usar la app. Los ingresos y gastos que registres se suman y restan solos.</p>
    <div class="row"><div><label for="cNom">Tu nombre</label><input id="cNom" autocomplete="given-name"></div><div><label for="cDig">Últimos 2 dígitos de tu cédula</label><input id="cDig" inputmode="numeric" maxlength="2" placeholder="Para la renta" autocomplete="off"></div></div>
    <label for="cHor">Un gasto es "hormiga" si cuesta menos de</label><input id="cHor" inputmode="numeric" autocomplete="off">
@@ -325,7 +325,7 @@ function model(){
  const dias=Math.max(1,diff(t,e));
  const libre=saldo-pendTotal;
  const inP=x=>x.f>=ds(s)&&x.f<ds(e);
- const gasP=D.movs.filter(x=>x.t==='gas'&&inP(x));
+ const gasP=D.movs.filter(x=>x.t==='gas'&&x.w!=='ext'&&inP(x));
  const varP=gasP.filter(x=>!x.bill);
  const gusP=varP.filter(x=>isG(x.cat));
  const hoy=varP.filter(x=>x.f===ts).reduce((a,x)=>a+x.m,0);
@@ -339,7 +339,7 @@ function hormiga(c,t){const desde=ds(addD(t,-30));const sm=D.movs.filter(x=>x.t=
  return{list,total:sm.reduce((a,x)=>a+x.m,0),count:sm.length}}
 
 function monthStats(ym){const ms=D.movs.filter(x=>x.f.startsWith(ym));const ing=ms.filter(x=>x.t==='ing').reduce((a,x)=>a+x.m,0);
- const g=ms.filter(x=>x.t==='gas');const by={};for(const x of g){const k=x.bill?'Obligatorios':x.cat;by[k]=(by[k]||0)+x.m}
+ const g=ms.filter(x=>x.t==='gas'&&x.w!=='ext');const by={};for(const x of g){const k=x.bill?'Obligatorios':x.cat;by[k]=(by[k]||0)+x.m}
  const ob=g.filter(x=>x.bill).reduce((a,x)=>a+x.m,0),nec=g.filter(x=>!x.bill&&!isG(x.cat)).reduce((a,x)=>a+x.m,0),gus=g.filter(x=>!x.bill&&isG(x.cat)).reduce((a,x)=>a+x.m,0);
  return{ing,gas:ob+nec+gus,ob,nec,gus,by}}
 
@@ -432,7 +432,7 @@ function renderMovs(){
  const q=norm($('search').value);
  const all=[...D.movs].sort((a,b)=>b.f.localeCompare(a.f)||b.ts-a.ts);
  const vis=all.filter(x=>!q||norm(x.d+' '+x.cat).includes(q));const lim=q?300:25;
- $('movs').innerHTML=vis.slice(0,lim).map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio':x.cat)} · ${x.t==='tra'?'cuenta → efectivo':(x.w==='efe'?'efectivo':'cuenta')}</span></div><span class="amt ${x.t==='ing'?'inc':''}">${x.t==='tra'?fmt(x.m):(x.t==='ing'?'+':'')+fmt(x.t==='ing'?x.m:-x.m)}</span><button class="x" data-del="${esc(x.id)}" aria-label="Borrar">✕</button></div>`).join('')||'<p class="empty">Aún no hay movimientos.</p>';
+ $('movs').innerHTML=vis.slice(0,lim).map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio':x.cat)} · ${x.t==='tra'?'cuenta → por fuera':(x.w==='efe'?'por fuera de la cuenta':x.w==='ext'?'no descontado':'cuenta')}</span></div><span class="amt ${x.t==='ing'?'inc':''}">${x.t==='tra'?fmt(x.m):(x.t==='ing'?'+':'')+fmt(x.t==='ing'?x.m:-x.m)}</span><button class="x" data-del="${esc(x.id)}" aria-label="Borrar">✕</button></div>`).join('')||'<p class="empty">Aún no hay movimientos.</p>';
  $('movCap').textContent=vis.length>lim?`Mostrando los ${lim} más recientes de ${vis.length}. Usa el buscador para ver otros.`:'';
  $('descs').innerHTML=[...new Set(D.movs.map(x=>x.d).filter(Boolean))].slice(0,50).map(d=>`<option value="${esc(d)}">`).join('');
 }
@@ -482,18 +482,18 @@ let tT;function toast(msg,undo){const el=$('toast');el.innerHTML=esc(msg)+(undo?
 
 /* ---------- registrar ---------- */
 let rType='gas',rCat='Mercado',rW='cta';
-function drawW(){document.querySelectorAll('#rW .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===rW))}
+function drawW(){document.querySelectorAll('#rW .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===rW));$('extH').hidden=rW!=='ext'}
 function drawCats(){const list=rType==='gas'?CATS.map(x=>x[0]):ICATS;if(!list.includes(rCat))rCat=list[0];
  $('rCats').innerHTML=list.map(k=>`<button type="button" class="chip" data-cat="${esc(k)}" aria-pressed="${k===rCat}">${esc(k)}</button>`).join('')}
 function setType(t){rType=t;for(const[i,k]of[['tGas','gas'],['tIng','ing'],['tTra','tra']])$(i).setAttribute('aria-pressed',t===k);
  $('rBtn').textContent=t==='gas'?'Guardar gasto':t==='ing'?'Guardar ingreso':'Guardar retiro';rCat=t==='gas'?'Mercado':'Salario';
- $('rCatW').hidden=t==='tra';$('rW').hidden=t==='tra';$('rWL').hidden=t==='tra';$('rTraH').hidden=t!=='tra';$('rWL').textContent=t==='ing'?'¿Dónde lo recibiste?':'¿De dónde sale?';drawCats()}
+ $('rCatW').hidden=t==='tra';$('rW').hidden=t==='tra';$('rWL').hidden=t==='tra';$('rTraH').hidden=t!=='tra';$('wExt').hidden=t!=='gas';if(t!=='gas'&&rW==='ext'){rW='cta'}drawW();$('rWL').textContent=t==='ing'?'¿Dónde lo recibiste?':'¿De dónde sale?';drawCats()}
 $('tGas').onclick=()=>setType('gas');$('tIng').onclick=()=>setType('ing');$('tTra').onclick=()=>setType('tra');
 $('rDate').value=ds(today());drawCats();
 $('rForm').addEventListener('submit',e=>{e.preventDefault();const m=num($('rAmt').value);if(!(m>0)){$('rAmt').focus();return}
- const x={id:uid(),t:rType,m,cat:rType==='tra'?'Retiro':rCat,w:rType==='tra'?'cta':rW,d:$('rDesc').value.trim()||(rType==='tra'?'Retiro a efectivo':''),f:$('rDate').value||ds(today()),ts:Date.now()};
+ const x={id:uid(),t:rType,m,cat:rType==='tra'?'Retiro':rCat,w:rType==='tra'?'cta':rW,d:$('rDesc').value.trim()||(rType==='tra'?'Retiro':''),f:$('rDate').value||ds(today()),ts:Date.now()};
  D.movs.push(x);save();$('rAmt').value='';$('rDesc').value='';$('rDate').value=ds(today());render();
- const M=model();toast(rType==='gas'?`Gasto guardado. Te quedan ${fmt(Math.max(0,M.libre))} hasta la quincena.`:rType==='ing'?`Ingreso guardado. Ahora tienes ${fmt(M.saldo)} entre cuenta y efectivo.`:'Retiro guardado.',()=>{D.movs=D.movs.filter(y=>y.id!==x.id);save();render()})});
+ const M=model();toast(rType==='gas'?`Gasto guardado. Te quedan ${fmt(Math.max(0,M.libre))} hasta la quincena.`:rType==='ing'?`Ingreso guardado. Ahora tienes ${fmt(M.saldo)} entre la cuenta y lo de por fuera.`:'Retiro guardado.',()=>{D.movs=D.movs.filter(y=>y.id!==x.id);save();render()})});
 $('search').addEventListener('input',renderMovs);
 
 /* ---------- obligatorios ---------- */
