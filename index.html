@@ -245,7 +245,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <button type="button" class="alt" id="wipeBtn">Borrar todo</button>
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · q</span></p>
 </section>
 </main>
 
@@ -578,7 +578,14 @@ function renderInstall(){const st=standalone();$('instBtn').hidden=st||!installE
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
 addEventListener('appinstalled',()=>{installEvt=null;renderInstall()});
 $('instBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;renderInstall()};
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const hadCtl=!!navigator.serviceWorker.controller;let rel=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!rel){rel=true;location.reload();}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+    r.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{});});
+  }).catch(()=>{});
+}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')render()});
 
 /* arreglo: pagos hechos en un mes que quedaron marcados al mes siguiente */
