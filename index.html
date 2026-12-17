@@ -248,7 +248,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · t</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · u</span></p>
 </section>
 </main>
 
@@ -398,6 +398,7 @@ function render(){
  if(R_.debe&&!c.dig)al.push(['mid',`Con tus ingresos tendrías que declarar renta por ${R_.ag}. Escribe los 2 últimos dígitos de tu cédula en Ajustes y te digo tu fecha.`,`<button class="sm alt" data-go="ajustes">Ir a Ajustes</button>`]);
  const PR=primaInfo(c,t);if(PR&&c.sal>0)al.push(['mid',`En ${MESL[PR.mes]} te llega la prima (medio sueldo, unos ${fmt(PR.monto)}; por ley a más tardar el ${PR.mes===5?'30 de junio':'20 de diciembre'}). ¿Ya te llegó?`,`<button class="sm" data-prima="1">Sí, registrar ${fmt(PR.monto)}</button>`]);
  if(!M.salP&&M.s.getTime()<=t.getTime()&&diff(M.s,t)<=4&&c.sal>0)al.push(['mid',`¿Ya te llegó la quincena del ${dl(M.s)}?`,`<button class="sm" data-sal="1">Sí, registrar ${fmt(c.sal)}</button>`]);
+ else if(c.sal>0&&diff(t,M.e)<=5&&!D.movs.some(x=>x.t==='ing'&&x.cat==='Salario'&&x.f>=ds(addD(M.e,-5))))al.push(['mid',`Tu quincena del ${dl(M.e)} viene en camino. ¿Ya te la pagaron?`,`<button class="sm" data-sal="2">Sí, registrar ${fmt(c.sal)}</button>`]);
  for(const b of M.bs){const dd=diff(t,b.due);
   if(dd<0)al.push(['bad',`${b.n} está vencido desde el ${dl(b.due)} (${fmt(b.avg)}).`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`]);
   else if(dd<=5)al.push(['mid',`${b.n}${b.adel?' de '+MesC(b,b.due):''} vence ${dd===0?'hoy':dd===1?'mañana':'en '+dd+' días'} (${dl(b.due)}): ${fmt(b.avg)}.`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`])}
@@ -495,7 +496,7 @@ function drawCats(){const list=rType==='gas'?CATS.map(x=>x[0]):ICATS;if(!list.in
 function setType(t){rType=t;for(const[i,k]of[['tGas','gas'],['tIng','ing'],['tTra','tra']])$(i).setAttribute('aria-pressed',t===k);
  $('rBtn').textContent=t==='gas'?'Guardar gasto':t==='ing'?'Guardar ingreso':'Guardar retiro';rCat=t==='gas'?'Mercado':'Salario';
  $('rCatW').hidden=t==='tra';$('rW').hidden=t==='tra';$('rWL').hidden=t==='tra';$('rTraH').hidden=t!=='tra';$('wExt').hidden=t!=='gas';if(t!=='gas'&&rW==='ext'){rW='cta'}drawW();$('rWL').textContent=t==='ing'?'¿Dónde lo recibiste?':'¿De dónde sale?';drawCats()}
-$('tGas').onclick=()=>setType('gas');$('tIng').onclick=()=>setType('ing');$('tTra').onclick=()=>setType('tra');
+$('tGas').onclick=()=>setType('gas');$('tIng').onclick=()=>{setType('ing');const c=C();if(c.sal&&!num($('rAmt').value))$('rAmt').value=c.sal.toLocaleString('es-CO')};$('tTra').onclick=()=>setType('tra');
 $('rDate').value=ds(today());drawCats();
 $('rForm').addEventListener('submit',e=>{e.preventDefault();const m=num($('rAmt').value);if(!(m>0)){$('rAmt').focus();return}
  const x={id:uid(),t:rType,m,cat:rType==='tra'?'Retiro':rCat,w:rType==='tra'?'cta':rW,d:$('rDesc').value.trim()||(rType==='tra'?'Retiro':''),f:$('rDate').value||ds(today()),ts:Date.now()};
@@ -543,7 +544,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(rm.bill){const bl=D.bills.find(y=>y.id===rm.bill);if(bl)for(const[k,v]of Object.entries(bl.pagos||{}))if(v===rm.m&&!rm._ym){delete bl.pagos[k];rm._ym=k}}
   save();render();toast('Movimiento borrado.',()=>{D.movs.push(rm);if(rm._ym){const bl=D.bills.find(y=>y.id===rm.bill);if(bl)bl.pagos[rm._ym]=rm.m}save();render()})}
  if(ds_.prima){const c=C();D.movs.push({id:uid(),t:'ing',m:c.sal,cat:'Prima',w:'cta',d:'Prima de servicios',f:ds(today()),ts:Date.now()});save();render();toast('Prima registrada. Te recomiendo guardar al menos la mitad.')}
- if(ds_.sal){const c=C();const{s}=period(today());D.movs.push({id:uid(),t:'ing',m:c.sal,cat:'Salario',d:'Quincena',f:ds(s<=today()?s:today()),ts:Date.now()});save();render();toast('Quincena registrada.')}
+ if(ds_.sal){const c=C();const{s}=period(today());D.movs.push({id:uid(),t:'ing',m:c.sal,cat:'Salario',d:'Quincena',f:ds(ds_.sal==='2'?today():(s<=today()?s:today())),ts:Date.now()});save();render();toast('Quincena registrada.')}
 });
 
 /* ---------- bienvenida y ejemplo ---------- */
