@@ -146,6 +146,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <p class="small" id="hCap"></p>
  </div>
  <div class="figs" style="margin-bottom:14px">
+  <div style="grid-column:1/-1"><span>Saldo total (cuenta + por fuera)</span><strong id="fTot" style="font-size:28px"></strong><span id="fTotS" style="font-size:12px"></span></div>
   <div><span>En tu cuenta</span><strong id="fSaldo"></strong></div>
   <div><span>Por fuera de la cuenta</span><strong id="fEfe"></strong></div>
   <div><span>Obligatorios por pagar</span><strong id="fPend"></strong></div>
@@ -245,7 +246,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <button type="button" class="alt" id="wipeBtn">Borrar todo</button>
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · q</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · r</span></p>
 </section>
 </main>
 
@@ -377,7 +378,7 @@ function render(){
   $('hSub').textContent=`hasta la quincena del ${dl(M.e)} (${M.dias} ${M.dias===1?'día':'días'}), ya separado lo que debes pagar. Eso es ${fmt(M.diario)} al día.`}
  $('hBarI').style.width=(M.diario>0?Math.min(100,M.hoy/M.diario*100):M.hoy>0?100:0)+'%';$('hBar').classList.toggle('over',M.hoy>M.diario);
  $('hCap').textContent=M.hoy>M.diario?`Hoy llevas ${fmt(M.hoy)}: te pasaste ${fmt(M.hoy-M.diario)} del día.`:`Hoy llevas ${fmt(M.hoy)} de ${fmt(M.diario)}. ${rest>0?'Te quedan '+fmt(rest)+' hoy.':''}`;
- $('fSaldo').textContent=fmt(M.cta);$('fEfe').textContent=fmt(M.efe);$('fPend').textContent=fmt(M.pendTotal);$('fGas').textContent=fmt(M.varP.reduce((a,x)=>a+x.m,0));
+ $('fSaldo').textContent=fmt(M.cta);$('fTot').textContent=fmt(M.cta+M.efe);$('fTotS').textContent='Lo que empezaste + salarios e ingresos − gastos y pagos';$('fEfe').textContent=fmt(M.efe);$('fPend').textContent=fmt(M.pendTotal);$('fGas').textContent=fmt(M.varP.reduce((a,x)=>a+x.m,0));
  // asistente
  const R_=renta(c,t);const hr=new Date().getHours();const sal_=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
  const rit_=M.varP.reduce((a,x)=>a+x.m,0)/Math.max(1,diff(M.s,t)+1);
