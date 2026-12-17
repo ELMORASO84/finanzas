@@ -204,7 +204,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
  </div>
  <div class="card" id="payBox" hidden>
   <h2 id="payTitle">Pagar</h2>
-  <form id="payForm"><label for="payMes">¿Qué mes estás pagando?</label><select id="payMes" required></select><label for="payAmt">¿Cuánto pagaste?</label><input id="payAmt" class="money" inputmode="numeric" autocomplete="off"><input type="hidden" id="payId">
+  <form id="payForm"><label for="payMes">¿Qué mes estás pagando?</label><select id="payMes" required></select><label for="payAmt">¿Cuánto pagaste?</label><input id="payAmt" class="money" inputmode="numeric" autocomplete="off"><div class="row"><div><label for="payDate">¿Qué día lo pagaste?</label><input id="payDate" type="date"></div><div><label for="payW">¿De dónde salió?</label><select id="payW"><option value="cta">Cuenta</option><option value="efe">Efectivo</option></select></div></div><input type="hidden" id="payId">
   <div style="display:flex;gap:8px;margin-top:14px"><button type="submit">Marcar como pagado</button><button type="button" class="alt" id="payCancel">Cancelar</button></div></form>
  </div>
 </section>
@@ -514,11 +514,11 @@ $('bForm').addEventListener('submit',e=>{e.preventDefault();const n=$('bName').v
  save();resetBill();render()});
 $('bCancel').onclick=resetBill;
 function openPay(id){const b=D.bills.find(x=>x.id===id);if(!b)return;location.hash!=='#pagos'&&(location.hash='pagos');
- $('payBox').hidden=false;$('payTitle').textContent='Pagar '+b.n;$('payAmt').value=Math.round(billAvg(b)).toLocaleString('es-CO');$('payId').value=id;{const t=today();const opts=dues(b,new Date(t.getFullYear(),t.getMonth()-3,1),new Date(t.getFullYear(),t.getMonth()+4,0));const nx=nextToPay(b,t);$('payMes').innerHTML='<option value="">Elige el mes</option>'+opts.map(d=>{const k=ds(d),p_=(b.pagos||{})[k];const cv=new Date(d.getFullYear(),d.getMonth()+(b.adel?1:0),1);return `<option value="${k}" ${p_?'disabled':''}>${MESL[cv.getMonth()][0].toUpperCase()+MESL[cv.getMonth()].slice(1)} ${cv.getFullYear()}${b.freq==='quincenal'?' (día '+d.getDate()+')':''}${b.adel?' · se paga el '+dl(d):''}${p_?' · ya pagado':''}</option>`}).join('');$('payMes').value=nx?ds(nx):''}setTimeout(()=>{$('payBox').scrollIntoView({behavior:'smooth',block:'center'});$('payAmt').focus()},60)}
+ $('payBox').hidden=false;$('payTitle').textContent='Pagar '+b.n;$('payAmt').value=Math.round(billAvg(b)).toLocaleString('es-CO');$('payId').value=id;$('payDate').value=ds(today());$('payW').value='cta';{const t=today();const opts=dues(b,new Date(t.getFullYear(),t.getMonth()-3,1),new Date(t.getFullYear(),t.getMonth()+4,0));const nx=nextToPay(b,t);$('payMes').innerHTML='<option value="">Elige el mes</option>'+opts.map(d=>{const k=ds(d),p_=(b.pagos||{})[k];const cv=new Date(d.getFullYear(),d.getMonth()+(b.adel?1:0),1);return `<option value="${k}" ${p_?'disabled':''}>${MESL[cv.getMonth()][0].toUpperCase()+MESL[cv.getMonth()].slice(1)} ${cv.getFullYear()}${b.freq==='quincenal'?' (día '+d.getDate()+')':''}${b.adel?' · se paga el '+dl(d):''}${p_?' · ya pagado':''}</option>`}).join('');$('payMes').value=nx?ds(nx):''}setTimeout(()=>{$('payBox').scrollIntoView({behavior:'smooth',block:'center'});$('payAmt').focus()},60)}
 $('payCancel').onclick=()=>$('payBox').hidden=true;
 $('payForm').addEventListener('submit',e=>{e.preventDefault();const b=D.bills.find(x=>x.id===$('payId').value);const m=num($('payAmt').value);if(!b||!(m>0))return;
  const t=today();const key=$('payMes').value;if(!key){$('payMes').focus();return}b.pagos={...(b.pagos||{}),[key]:m};
- const x={id:uid(),t:'gas',m,cat:'Obligatorios',d:b.n,f:ds(t),ts:Date.now(),bill:b.id};D.movs.push(x);save();$('payBox').hidden=true;render();
+ const x={id:uid(),t:'gas',m,cat:'Obligatorios',d:b.n,f:$('payDate').value||ds(t),w:$('payW').value,ts:Date.now(),bill:b.id};D.movs.push(x);save();$('payBox').hidden=true;render();
  toast(b.n+' pagado.',()=>{delete b.pagos[key];D.movs=D.movs.filter(y=>y.id!==x.id);save();render()})});
 
 /* ---------- clics generales ---------- */
