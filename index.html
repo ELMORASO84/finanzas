@@ -152,6 +152,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <div><span>Obligatorios por pagar</span><strong id="fPend"></strong></div>
   <div><span>Gastado esta quincena</span><strong id="fGas"></strong></div>
  </div>
+ <div class="card"><h2 id="ingH">Tus ingresos del mes</h2><div id="ingMes"></div></div>
  <div class="card"><h2>Te aviso</h2><ul class="al" id="alerts"></ul></div>
  <div class="card"><h2>Próximos pagos</h2><div id="nextBills"></div><button class="alt sm" style="margin-top:8px" data-go="pagos">Ver todos</button></div>
 </section>
@@ -248,7 +249,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · u</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · v</span></p>
 </section>
 </main>
 
@@ -366,6 +367,14 @@ const primaRec=(y,m)=>D.movs.some(x=>x.t==='ing'&&x.cat==='Prima'&&x.f.startsWit
 function primaInfo(c,t){const m=t.getMonth(),d=t.getDate();if((m===5&&d>=10)||(m===11&&d>=5&&d<=31)||(m===6&&d<=5&&!primaRec(t.getFullYear(),5)))
  {const pm=m===6?5:m;if(!primaRec(t.getFullYear(),pm))return{mes:pm,monto:c.sal}}return null}
 
+/* ingresos esperados del mes: quincenas y prima */
+function ingMes(c,t){const y=t.getFullYear(),m=t.getMonth(),P=paydays(t),out=[];
+ for(const d of[...new Set([c.d1,c.d2])].sort((a,b)=>a-b)){const pd_=dayIn(y,m,d),nx=P.find(x=>x>pd_)||addD(pd_,15);
+  const lo=ds(addD(pd_,-6)),hi=ds(addD(nx,-6));const got=D.movs.find(x=>x.t==='ing'&&x.cat==='Salario'&&x.f>=lo&&x.f<hi);
+  out.push({k:'q',n:'Quincena del '+dl(pd_),f:pd_,m:got?got.m:c.sal,got:!!got})}
+ if(m===5||m===11){const got=D.movs.find(x=>x.t==='ing'&&x.cat==='Prima'&&x.f.startsWith(y+'-'+pad(m+1)));out.push({k:'p',n:'Prima (medio sueldo) · a más tardar '+(m===5?'30 jun':'20 dic'),f:dayIn(y,m,m===5?30:20),m:got?got.m:c.sal,got:!!got})}
+ return out}
+
 /* ---------- render ---------- */
 let view='inicio';
 function render(){
@@ -380,6 +389,9 @@ function render(){
   $('hSub').textContent=`hasta la quincena del ${dl(M.e)} (${M.dias} ${M.dias===1?'día':'días'}), ya separado lo que debes pagar. Eso es ${fmt(M.diario)} al día.`}
  $('hBarI').style.width=(M.diario>0?Math.min(100,M.hoy/M.diario*100):M.hoy>0?100:0)+'%';$('hBar').classList.toggle('over',M.hoy>M.diario);
  $('hCap').textContent=M.hoy>M.diario?`Hoy llevas ${fmt(M.hoy)}: te pasaste ${fmt(M.hoy-M.diario)} del día.`:`Hoy llevas ${fmt(M.hoy)} de ${fmt(M.diario)}. ${rest>0?'Te quedan '+fmt(rest)+' hoy.':''}`;
+ {const L=ingMes(M.c,M.t),rec=L.filter(x=>x.got).reduce((a,x)=>a+x.m,0),tot=L.reduce((a,x)=>a+x.m,0);
+  $('ingH').textContent='Tus ingresos de '+MESL[M.t.getMonth()];
+  $('ingMes').innerHTML=L.map(x=>`<div class="mov"><div class="nm">${esc(x.n)}<span>${x.got?'✅ Recibido':(x.f<=M.t?'⏳ Ya debió llegar':'⏳ Pendiente')}</span></div><span class="amt ${x.got?'inc':''}">${fmt(x.m)}</span>${x.got?'':`<button class="sm" style="margin-left:8px" data-ingq="${x.k}" data-f="${ds(x.f)}">Ya llegó</button>`}</div>`).join('')+`<p class="small" style="margin:8px 0 0">Recibido ${fmt(rec)} de ${fmt(tot)} este mes.</p>`;}
  $('fSaldo').textContent=fmt(M.cta);$('fTot').textContent=fmt(M.cta+M.efe);$('fTotS').textContent='Lo que empezaste + salarios e ingresos − gastos y pagos';$('fEfe').textContent=fmt(M.efe);$('fPend').textContent=fmt(M.pendTotal);$('fGas').textContent=fmt(M.varP.reduce((a,x)=>a+x.m,0));
  // asistente
  const R_=renta(c,t);const hr=new Date().getHours();const sal_=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
@@ -396,9 +408,9 @@ function render(){
  const al=[];
  if(R_.debe&&R_.fecha&&diff(t,R_.fecha)>=0&&diff(t,R_.fecha)<=60)al.push([diff(t,R_.fecha)<=15?'bad':'mid',`Tu declaración de renta vence el ${dl(R_.fecha)} de ${R_.fecha.getFullYear()} (cédula terminada en ${c.dig}).`,`<button class="sm alt" data-go="analisis">Ver detalles</button>`]);
  if(R_.debe&&!c.dig)al.push(['mid',`Con tus ingresos tendrías que declarar renta por ${R_.ag}. Escribe los 2 últimos dígitos de tu cédula en Ajustes y te digo tu fecha.`,`<button class="sm alt" data-go="ajustes">Ir a Ajustes</button>`]);
- const PR=primaInfo(c,t);if(PR&&c.sal>0)al.push(['mid',`En ${MESL[PR.mes]} te llega la prima (medio sueldo, unos ${fmt(PR.monto)}; por ley a más tardar el ${PR.mes===5?'30 de junio':'20 de diciembre'}). ¿Ya te llegó?`,`<button class="sm" data-prima="1">Sí, registrar ${fmt(PR.monto)}</button>`]);
- if(!M.salP&&M.s.getTime()<=t.getTime()&&diff(M.s,t)<=4&&c.sal>0)al.push(['mid',`¿Ya te llegó la quincena del ${dl(M.s)}?`,`<button class="sm" data-sal="1">Sí, registrar ${fmt(c.sal)}</button>`]);
- else if(c.sal>0&&diff(t,M.e)<=5&&!D.movs.some(x=>x.t==='ing'&&x.cat==='Salario'&&x.f>=ds(addD(M.e,-5))))al.push(['mid',`Tu quincena del ${dl(M.e)} viene en camino. ¿Ya te la pagaron?`,`<button class="sm" data-sal="2">Sí, registrar ${fmt(c.sal)}</button>`]);
+
+
+
  for(const b of M.bs){const dd=diff(t,b.due);
   if(dd<0)al.push(['bad',`${b.n} está vencido desde el ${dl(b.due)} (${fmt(b.avg)}).`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`]);
   else if(dd<=5)al.push(['mid',`${b.n}${b.adel?' de '+MesC(b,b.due):''} vence ${dd===0?'hoy':dd===1?'mañana':'en '+dd+' días'} (${dl(b.due)}): ${fmt(b.avg)}.`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`])}
@@ -543,6 +555,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(ds_.del){const i=D.movs.findIndex(y=>y.id===ds_.del);if(i<0)return;const[rm]=D.movs.splice(i,1);
   if(rm.bill){const bl=D.bills.find(y=>y.id===rm.bill);if(bl)for(const[k,v]of Object.entries(bl.pagos||{}))if(v===rm.m&&!rm._ym){delete bl.pagos[k];rm._ym=k}}
   save();render();toast('Movimiento borrado.',()=>{D.movs.push(rm);if(rm._ym){const bl=D.bills.find(y=>y.id===rm.bill);if(bl)bl.pagos[rm._ym]=rm.m}save();render()})}
+ if(ds_.ingq){const c=C(),f=ds_.f<=ds(today())?ds_.f:ds(today()),pr=ds_.ingq==='p';D.movs.push({id:uid(),t:'ing',m:c.sal,cat:pr?'Prima':'Salario',w:'cta',d:pr?'Prima de servicios':'Quincena',f,ts:Date.now()});save();render();toast(pr?'Prima registrada. Te recomiendo guardar al menos la mitad.':'Quincena registrada. Si el valor fue distinto, bórralo en Movimientos y regístralo con el valor real.')}
  if(ds_.prima){const c=C();D.movs.push({id:uid(),t:'ing',m:c.sal,cat:'Prima',w:'cta',d:'Prima de servicios',f:ds(today()),ts:Date.now()});save();render();toast('Prima registrada. Te recomiendo guardar al menos la mitad.')}
  if(ds_.sal){const c=C();const{s}=period(today());D.movs.push({id:uid(),t:'ing',m:c.sal,cat:'Salario',d:'Quincena',f:ds(ds_.sal==='2'?today():(s<=today()?s:today())),ts:Date.now()});save();render();toast('Quincena registrada.')}
 });
