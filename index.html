@@ -306,7 +306,7 @@ function dues(b,from,to){const out=[];const f=b.freq||'mensual';
  return out.sort((a,b)=>a-b)}
 const MesC=(b,d)=>{const x=new Date(d.getFullYear(),d.getMonth()+(b.adel?1:0),1);return MESL[x.getMonth()]+(x.getFullYear()!==today().getFullYear()?' '+x.getFullYear():'')};
 function billAvg(b){const v=Object.values(b.pagos||{}).slice(-3);return v.length?v.reduce((a,x)=>a+x,0)/v.length:b.prom}
-const since=b=>b.desde?pd(b.desde):addD(today(),-31);
+const since=b=>{const d=b.desde?pd(b.desde):addD(today(),-31);return new Date(d.getFullYear(),d.getMonth(),1)};
 /* pendientes: vencimientos desde que se creó, sin pagar, hasta 'until' */
 function unpaid(b,until){return dues(b,since(b),until).filter(d=>!(b.pagos||{})[ds(d)])}
 /* al pagar: primero el vencimiento de este mes aunque sea anterior a cuando se agregó el pago */
