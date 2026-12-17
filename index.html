@@ -305,9 +305,11 @@ function billAvg(b){const v=Object.values(b.pagos||{}).slice(-3);return v.length
 const since=b=>b.desde?pd(b.desde):addD(today(),-31);
 /* pendientes: vencimientos desde que se creó, sin pagar, hasta 'until' */
 function unpaid(b,until){return dues(b,since(b),until).filter(d=>!(b.pagos||{})[ds(d)])}
+/* al pagar: primero el vencimiento de este mes aunque sea anterior a cuando se agregó el pago */
+function nextToPay(b,t){const mi=new Date(t.getFullYear(),t.getMonth(),1);const from=since(b)<mi?since(b):mi;return dues(b,from,addD(t,400)).find(d=>!(b.pagos||{})[ds(d)])}
 function billState(b,t){const u=unpaid(b,addD(t,400));const due=u[0]||addD(t,400);
  const mi=new Date(t.getFullYear(),t.getMonth(),1),mf=new Date(t.getFullYear(),t.getMonth()+1,0);
- const mes=dues(b,since(b)>mi?since(b):mi,mf).map(d=>({d,paid:!!(b.pagos||{})[ds(d)]}));
+ const mes=dues(b,mi,mf).filter(d=>d>=since(b)||(b.pagos||{})[ds(d)]).map(d=>({d,paid:!!(b.pagos||{})[ds(d)]}));
  return{due,paidNow:mes.length>0&&mes.every(x=>x.paid),mes}}
 function model(){
  const c=C(),t=today(),ts=ds(t),{s,e}=period(t);
@@ -412,7 +414,7 @@ function render(){
  const mesL=[];for(const b of M.bs)for(const x of b.mes)mesL.push({b,...x});mesL.sort((a,b)=>a.d-b.d);
  const falta=mesL.filter(x=>!x.paid);
  $('pSum').textContent=D.bills.length?(falta.length?`En ${MESL[t.getMonth()]} llevas ${mesL.length-falta.length} de ${mesL.length} pagos. Te falta pagar ${fmt(falta.reduce((a,x)=>a+x.b.avg,0))}.`:mesL.length?`¡Pagaste todo lo de ${MESL[t.getMonth()]}!`:`No te quedan pagos en ${MESL[t.getMonth()]}. El próximo es ${M.bs[0]?.n||''} el ${M.bs[0]?dl(M.bs[0].due):''}.`):'Agrega aquí lo que pagas sí o sí: servicios, tarjetas, arriendo, créditos.';
- $('mesList').innerHTML=mesL.map(x=>`<div class="bill"><span class="ck ${x.paid?'on':''}" aria-hidden="true">${x.paid?'✓':''}</span><div class="nm"><b>${esc(x.b.n)}</b><span class="small">${x.paid?'Pagado':'Vence el '+dl(x.d)}</span></div><span class="amt">${fmt(x.paid?(x.b.pagos[ds(x.d)]):x.b.avg)}</span>${!x.paid&&+x.d===+unpaid(x.b,addD(t,400))[0]?`<button class="sm" data-pay="${esc(x.b.id)}">Pagar</button>`:''}</div>`).join('');
+ $('mesList').innerHTML=mesL.map(x=>`<div class="bill"><span class="ck ${x.paid?'on':''}" aria-hidden="true">${x.paid?'✓':''}</span><div class="nm"><b>${esc(x.b.n)}</b><span class="small">${x.paid?'Pagado':'Vence el '+dl(x.d)}</span></div><span class="amt">${fmt(x.paid?(x.b.pagos[ds(x.d)]):x.b.avg)}</span>${!x.paid&&+x.d===+nextToPay(x.b,t)?`<button class="sm" data-pay="${esc(x.b.id)}">Pagar</button>`:''}</div>`).join('');
  $('bills').innerHTML=M.bs.map(b=>billRow(b,1)).join('')||'<p class="empty">Aún no tienes pagos obligatorios.</p>';
  $('presets').innerHTML=PRESETS.filter(([n])=>!D.bills.some(b=>norm(b.n)===norm(n))).map(([n,d])=>`<button type="button" class="chip" data-pre="${esc(n)}" data-day="${d}">+ ${esc(n)}</button>`).join('');
  renderMovs();renderAnalisis(M);
@@ -504,7 +506,7 @@ function openPay(id){const b=D.bills.find(x=>x.id===id);if(!b)return;location.ha
  $('payBox').hidden=false;$('payTitle').textContent='Pagar '+b.n;$('payAmt').value=Math.round(billAvg(b)).toLocaleString('es-CO');$('payId').value=id;setTimeout(()=>{$('payBox').scrollIntoView({behavior:'smooth',block:'center'});$('payAmt').focus()},60)}
 $('payCancel').onclick=()=>$('payBox').hidden=true;
 $('payForm').addEventListener('submit',e=>{e.preventDefault();const b=D.bills.find(x=>x.id===$('payId').value);const m=num($('payAmt').value);if(!b||!(m>0))return;
- const t=today();const key=ds(unpaid(b,addD(t,400))[0]||t);b.pagos={...(b.pagos||{}),[key]:m};
+ const t=today();const key=ds(nextToPay(b,t)||t);b.pagos={...(b.pagos||{}),[key]:m};
  const x={id:uid(),t:'gas',m,cat:'Obligatorios',d:b.n,f:ds(t),ts:Date.now(),bill:b.id};D.movs.push(x);save();$('payBox').hidden=true;render();
  toast(b.n+' pagado.',()=>{delete b.pagos[key];D.movs=D.movs.filter(y=>y.id!==x.id);save();render()})});
 
@@ -568,6 +570,10 @@ $('instBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{awa
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')render()});
 
+/* arreglo: pagos hechos en un mes que quedaron marcados al mes siguiente */
+if(!D.mig1){for(const b of D.bills){for(const x of D.movs.filter(x=>x.bill===b.id)){const f=pd(x.f),mi=new Date(f.getFullYear(),f.getMonth(),1),mf=new Date(f.getFullYear(),f.getMonth()+1,0);
+ const k=Object.keys(b.pagos||{}).find(k=>b.pagos[k]===x.m&&pd(k)>mf);const own=dues(b,mi,mf)[0];
+ if(k&&own&&!b.pagos[ds(own)]){b.pagos[ds(own)]=b.pagos[k];delete b.pagos[k]}}}D.mig1=1;save()}
 route();render();
 }
 </script>
