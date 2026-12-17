@@ -57,6 +57,7 @@ ul.al li.mid{background:var(--ambS);border-color:var(--amb)}
 ul.al li button{margin-top:6px}
 .bill{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .bill:last-child{border-bottom:0}
+label.chk{display:flex;gap:10px;align-items:center;font-weight:600;margin-top:14px;flex-wrap:wrap}label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--yel)}
 .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;flex:none}
 .ck.on{background:var(--go);border-color:var(--go);color:#fff}
 .asis{display:flex;gap:12px;align-items:flex-start}
@@ -195,6 +196,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
     <div id="wDay2" hidden><label for="bDay2">Y el día</label><input id="bDay2" type="number" min="1" max="31"></div>
     <div id="wMes" hidden><label for="bMes" id="bMesL">Mes del próximo pago</label><select id="bMes"></select></div>
    </div>
+   <label class="chk" for="bAdel"><input type="checkbox" id="bAdel"> Se paga por adelantado <span class="small">(ej.: el 30 de diciembre pagas el arriendo de enero)</span></label>
    <input type="hidden" id="bId">
    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="submit" id="bBtn">Agregar</button><button type="button" class="alt" id="bCancel" hidden>Cancelar</button></div>
   </form>
@@ -301,6 +303,7 @@ function dues(b,from,to){const out=[];const f=b.freq||'mensual';
   const ds_=[b.dia];if(f==='quincenal'&&b.dia2)ds_.push(b.dia2);
   for(const d of ds_){const x=dayIn(yy,mm,d);if(x>=from&&x<=to)out.push(x)}}
  return out.sort((a,b)=>a-b)}
+const MesC=(b,d)=>{const x=new Date(d.getFullYear(),d.getMonth()+(b.adel?1:0),1);return MESL[x.getMonth()]+(x.getFullYear()!==today().getFullYear()?' '+x.getFullYear():'')};
 function billAvg(b){const v=Object.values(b.pagos||{}).slice(-3);return v.length?v.reduce((a,x)=>a+x,0)/v.length:b.prom}
 const since=b=>b.desde?pd(b.desde):addD(today(),-31);
 /* pendientes: vencimientos desde que se creó, sin pagar, hasta 'until' */
@@ -393,7 +396,7 @@ function render(){
  if(!M.salP&&M.s.getTime()<=t.getTime()&&diff(M.s,t)<=4&&c.sal>0)al.push(['mid',`¿Ya te llegó la quincena del ${dl(M.s)}?`,`<button class="sm" data-sal="1">Sí, registrar ${fmt(c.sal)}</button>`]);
  for(const b of M.bs){const dd=diff(t,b.due);
   if(dd<0)al.push(['bad',`${b.n} está vencido desde el ${dl(b.due)} (${fmt(b.avg)}).`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`]);
-  else if(dd<=5)al.push(['mid',`${b.n} vence ${dd===0?'hoy':dd===1?'mañana':'en '+dd+' días'} (${dl(b.due)}): ${fmt(b.avg)}.`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`])}
+  else if(dd<=5)al.push(['mid',`${b.n}${b.adel?' de '+MesC(b,b.due):''} vence ${dd===0?'hoy':dd===1?'mañana':'en '+dd+' días'} (${dl(b.due)}): ${fmt(b.avg)}.`,`<button class="sm" data-pay="${esc(b.id)}">Ya lo pagué</button>`])}
  const gus=M.gusP.reduce((a,x)=>a+x.m,0);
  if(gus>0&&M.pendHasta.length){const names=M.pendHasta.slice(0,3).map(b=>b.n).join(', ');
   al.push([M.libre<0?'bad':'mid',`Llevas ${fmt(gus)} en gustos (ocio, comida fuera, domicilios…) esta quincena y aún no has pagado ${names}${M.pendHasta.length>3?' y otros':''}: ${fmt(M.pendTotal)}.`])}
@@ -408,13 +411,13 @@ function render(){
  // próximos pagos
  const fq=b=>b.freq==='quincenal'?`Días ${b.dia} y ${b.dia2}`:(FREQ[b.freq||'mensual'])+(b.freq&&b.freq!=='mensual'?'':' · día '+b.dia);
  const stOf=b=>{const dd=diff(t,b.due);return dd<0?['bad','Vencido']:dd<=5?['mid',dd===0?'Vence hoy':dd===1?'Mañana':'En '+dd+' días']:b.paidNow?['ok','Al día']:['n',dl(b.due)]};
- const billRow=(b,btn)=>{const[k,st]=stOf(b);return `<div class="bill"><div class="nm"><b>${esc(b.n)}</b><span class="small">${esc(fq(b))} · próximo ${dl(b.due)}</span></div><div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px"><span class="amt">${fmt(b.avg)}</span><span class="st ${k}">${st}</span></div>${btn?`<span style="white-space:nowrap">${diff(t,b.due)<=31?`<button class="sm" data-pay="${esc(b.id)}">Pagar</button>`:''}<button class="x" data-edit="${esc(b.id)}" aria-label="Editar ${esc(b.n)}">✎</button></span>`:''}</div>`};
+ const billRow=(b,btn)=>{const[k,st]=stOf(b);return `<div class="bill"><div class="nm"><b>${esc(b.n)}</b><span class="small">${esc(fq(b))} · próximo ${dl(b.due)}${b.adel?' (paga '+MesC(b,b.due)+')':''}</span></div><div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px"><span class="amt">${fmt(b.avg)}</span><span class="st ${k}">${st}</span></div>${btn?`<span style="white-space:nowrap">${diff(t,b.due)<=31?`<button class="sm" data-pay="${esc(b.id)}">Pagar</button>`:''}<button class="x" data-edit="${esc(b.id)}" aria-label="Editar ${esc(b.n)}">✎</button></span>`:''}</div>`};
  $('nextBills').innerHTML=M.bs.filter(b=>diff(t,b.due)<=20).slice(0,5).map(b=>billRow(b)).join('')||'<p class="empty">No tienes pagos en los próximos 20 días.</p>';
  // este mes: lista de chequeo
  const mesL=[];for(const b of M.bs)for(const x of b.mes)mesL.push({b,...x});mesL.sort((a,b)=>a.d-b.d);
  const falta=mesL.filter(x=>!x.paid);
  $('pSum').textContent=D.bills.length?(falta.length?`En ${MESL[t.getMonth()]} llevas ${mesL.length-falta.length} de ${mesL.length} pagos. Te falta pagar ${fmt(falta.reduce((a,x)=>a+x.b.avg,0))}.`:mesL.length?`¡Pagaste todo lo de ${MESL[t.getMonth()]}!`:`No te quedan pagos en ${MESL[t.getMonth()]}. El próximo es ${M.bs[0]?.n||''} el ${M.bs[0]?dl(M.bs[0].due):''}.`):'Agrega aquí lo que pagas sí o sí: servicios, tarjetas, arriendo, créditos.';
- $('mesList').innerHTML=mesL.map(x=>`<div class="bill"><span class="ck ${x.paid?'on':''}" aria-hidden="true">${x.paid?'✓':''}</span><div class="nm"><b>${esc(x.b.n)}</b><span class="small">${x.paid?'Pagado':'Vence el '+dl(x.d)}</span></div><span class="amt">${fmt(x.paid?(x.b.pagos[ds(x.d)]):x.b.avg)}</span>${!x.paid&&+x.d===+nextToPay(x.b,t)?`<button class="sm" data-pay="${esc(x.b.id)}">Pagar</button>`:''}</div>`).join('');
+ $('mesList').innerHTML=mesL.map(x=>`<div class="bill"><span class="ck ${x.paid?'on':''}" aria-hidden="true">${x.paid?'✓':''}</span><div class="nm"><b>${esc(x.b.n)}${x.b.adel?' de '+MesC(x.b,x.d):''}</b><span class="small">${x.paid?'Pagado':'Vence el '+dl(x.d)}</span></div><span class="amt">${fmt(x.paid?(x.b.pagos[ds(x.d)]):x.b.avg)}</span>${!x.paid&&+x.d===+nextToPay(x.b,t)?`<button class="sm" data-pay="${esc(x.b.id)}">Pagar</button>`:''}</div>`).join('');
  $('bills').innerHTML=M.bs.map(b=>billRow(b,1)).join('')||'<p class="empty">Aún no tienes pagos obligatorios.</p>';
  $('presets').innerHTML=PRESETS.filter(([n])=>!D.bills.some(b=>norm(b.n)===norm(n))).map(([n,d])=>`<button type="button" class="chip" data-pre="${esc(n)}" data-day="${d}">+ ${esc(n)}</button>`).join('');
  renderMovs();renderAnalisis(M);
@@ -498,12 +501,12 @@ function freqUI(){const f=$('bFreq').value;$('wDay2').hidden=f!=='quincenal';$('
 $('bFreq').addEventListener('change',freqUI);
 function resetBill(){$('bForm').reset();setTimeout(freqUI);$('bId').value='';$('bTitle').textContent='Agregar pago obligatorio';$('bBtn').textContent='Agregar';$('bCancel').hidden=true}
 $('bForm').addEventListener('submit',e=>{e.preventDefault();const n=$('bName').value.trim(),prom=num($('bAmt').value),cl=v=>Math.min(31,Math.max(1,parseInt(v)||1)),dia=cl($('bDay').value);if(!n||!(prom>0))return;
- const freq=$('bFreq').value,extra={freq,dia2:freq==='quincenal'?cl($('bDay2').value||Math.min(31,dia+15)):null,mes:['bimestral','trimestral','anual'].includes(freq)?+$('bMes').value:null};
+ const freq=$('bFreq').value,extra={freq,dia2:freq==='quincenal'?cl($('bDay2').value||Math.min(31,dia+15)):null,mes:['bimestral','trimestral','anual'].includes(freq)?+$('bMes').value:null,adel:$('bAdel').checked};
  const id=$('bId').value;if(id){const b=D.bills.find(x=>x.id===id);if(b)Object.assign(b,{n,prom,dia,...extra})}else D.bills.push({id:uid(),n,prom,dia,...extra,pagos:{},desde:ds(today())});
  save();resetBill();render()});
 $('bCancel').onclick=resetBill;
 function openPay(id){const b=D.bills.find(x=>x.id===id);if(!b)return;location.hash!=='#pagos'&&(location.hash='pagos');
- $('payBox').hidden=false;$('payTitle').textContent='Pagar '+b.n;$('payAmt').value=Math.round(billAvg(b)).toLocaleString('es-CO');$('payId').value=id;{const t=today();const opts=dues(b,new Date(t.getFullYear(),t.getMonth()-3,1),new Date(t.getFullYear(),t.getMonth()+4,0));const nx=nextToPay(b,t);$('payMes').innerHTML='<option value="">Elige el mes</option>'+opts.map(d=>{const k=ds(d),p_=(b.pagos||{})[k];return `<option value="${k}" ${p_?'disabled':''}>${MESL[d.getMonth()][0].toUpperCase()+MESL[d.getMonth()].slice(1)} ${d.getFullYear()}${b.freq==='quincenal'?' (día '+d.getDate()+')':''}${p_?' · ya pagado':''}</option>`}).join('');$('payMes').value=nx?ds(nx):''}setTimeout(()=>{$('payBox').scrollIntoView({behavior:'smooth',block:'center'});$('payAmt').focus()},60)}
+ $('payBox').hidden=false;$('payTitle').textContent='Pagar '+b.n;$('payAmt').value=Math.round(billAvg(b)).toLocaleString('es-CO');$('payId').value=id;{const t=today();const opts=dues(b,new Date(t.getFullYear(),t.getMonth()-3,1),new Date(t.getFullYear(),t.getMonth()+4,0));const nx=nextToPay(b,t);$('payMes').innerHTML='<option value="">Elige el mes</option>'+opts.map(d=>{const k=ds(d),p_=(b.pagos||{})[k];const cv=new Date(d.getFullYear(),d.getMonth()+(b.adel?1:0),1);return `<option value="${k}" ${p_?'disabled':''}>${MESL[cv.getMonth()][0].toUpperCase()+MESL[cv.getMonth()].slice(1)} ${cv.getFullYear()}${b.freq==='quincenal'?' (día '+d.getDate()+')':''}${b.adel?' · se paga el '+dl(d):''}${p_?' · ya pagado':''}</option>`}).join('');$('payMes').value=nx?ds(nx):''}setTimeout(()=>{$('payBox').scrollIntoView({behavior:'smooth',block:'center'});$('payAmt').focus()},60)}
 $('payCancel').onclick=()=>$('payBox').hidden=true;
 $('payForm').addEventListener('submit',e=>{e.preventDefault();const b=D.bills.find(x=>x.id===$('payId').value);const m=num($('payAmt').value);if(!b||!(m>0))return;
  const t=today();const key=$('payMes').value;if(!key){$('payMes').focus();return}b.pagos={...(b.pagos||{}),[key]:m};
@@ -516,8 +519,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(ds_.w){rW=ds_.w;drawW()}
  if(ds_.go)location.hash=ds_.go;
  if(ds_.pay)openPay(ds_.pay);
- if(ds_.pre){$('bName').value=ds_.pre;$('bDay').value=ds_.day;$('bAmt').focus()}
- if(ds_.edit){const x=D.bills.find(y=>y.id===ds_.edit);if(!x)return;$('bId').value=x.id;$('bName').value=x.n;$('bAmt').value=x.prom.toLocaleString('es-CO');$('bDay').value=x.dia;$('bFreq').value=x.freq||'mensual';$('bDay2').value=x.dia2||'';$('bMes').value=x.mes??today().getMonth();freqUI();$('bTitle').textContent='Editar '+x.n;$('bBtn').textContent='Guardar';$('bCancel').hidden=false;
+ if(ds_.pre){$('bName').value=ds_.pre;$('bDay').value=ds_.day;$('bAdel').checked=ds_.pre==='Arriendo';$('bAmt').focus()}
+ if(ds_.edit){const x=D.bills.find(y=>y.id===ds_.edit);if(!x)return;$('bId').value=x.id;$('bName').value=x.n;$('bAmt').value=x.prom.toLocaleString('es-CO');$('bDay').value=x.dia;$('bFreq').value=x.freq||'mensual';$('bAdel').checked=!!x.adel;$('bDay2').value=x.dia2||'';$('bMes').value=x.mes??today().getMonth();freqUI();$('bTitle').textContent='Editar '+x.n;$('bBtn').textContent='Guardar';$('bCancel').hidden=false;
   let del=$('bDel');if(!del){del=document.createElement('button');del.type='button';del.className='alt';del.id='bDel';del.textContent='Eliminar';$('bCancel').after(del)}
   del.onclick=()=>{const i=D.bills.findIndex(y=>y.id===x.id);if(i<0)return;const [rm]=D.bills.splice(i,1);save();resetBill();del.remove();render();toast(rm.n+' eliminado.',()=>{D.bills.push(rm);save();render()})};
   $('bName').scrollIntoView({behavior:'smooth',block:'center'})}
