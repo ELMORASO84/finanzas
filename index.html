@@ -173,6 +173,8 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
  </div>
  <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">Movimientos</h2><input id="search" placeholder="Buscar" style="max-width:170px;min-height:40px" aria-label="Buscar movimientos" autocomplete="off"></div>
+  <select id="mFil" aria-label="Filtrar por mes o año" style="margin-top:8px"></select>
+  <div id="mFilSum" class="small" style="margin:6px 0"></div>
   <div id="movs"></div>
   <p class="small" id="movCap"></p>
   <div id="movSum" style="margin-top:12px;border-top:2px solid var(--line,#dde3ee);padding-top:10px"></div>
@@ -215,11 +217,16 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
 <!-- ANÁLISIS -->
 <section class="v" id="v-analisis">
  <div class="card"><h2 id="aTitle">Este mes</h2>
+  <select id="aMes" aria-label="Mes a analizar" style="margin-bottom:10px"></select>
   <div class="figs" style="margin-bottom:6px"><div><span>Ingresos</span><strong id="aIng"></strong></div><div><span>Gastos</span><strong id="aGas"></strong></div><div><span>Ahorro</span><strong id="aAho"></strong></div></div>
   <p class="small" style="margin:12px 0 0">En qué se va tu plata</p>
   <div class="split" id="aSplit"></div><div class="leg" id="aLeg"></div>
  </div>
  <div class="card"><h2>Por categoría</h2><div class="cats" id="aCats"></div><p class="small" id="aCatCap"></p></div>
+ <div class="card"><h2>¿Qué días gastaste más?</h2><div id="aDias"></div><p class="small" id="aDiasCap"></p></div>
+ <div class="card"><h2>Comparativa por meses</h2>
+  <div class="row"><div><label for="cmpY">Año</label><select id="cmpY"></select></div><div><label for="cmpC">Qué comparar</label><select id="cmpC"></select></div></div>
+  <div id="cmp" style="margin-top:10px"></div><p class="small" id="cmpCap"></p></div>
  <div class="card"><h2>Gastos hormiga</h2><div id="aHor"></div></div>
  <div class="card"><h2>Recomendaciones</h2><div id="aRec"></div></div>
  <div class="card"><h2>Declaración de renta</h2><div id="aRenta"></div></div>
@@ -249,7 +256,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · v</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · x</span></p>
 </section>
 </main>
 
@@ -346,6 +353,33 @@ function monthStats(ym){const ms=D.movs.filter(x=>x.f.startsWith(ym));const ing=
  const g=ms.filter(x=>x.t==='gas'&&x.w!=='ext');const by={};for(const x of g){const k=x.bill?'Obligatorios':x.cat;by[k]=(by[k]||0)+x.m}
  const ob=g.filter(x=>x.bill).reduce((a,x)=>a+x.m,0),nec=g.filter(x=>!x.bill&&!isG(x.cat)).reduce((a,x)=>a+x.m,0),gus=g.filter(x=>!x.bill&&isG(x.cat)).reduce((a,x)=>a+x.m,0);
  return{ing,gas:ob+nec+gus,ob,nec,gus,by}}
+
+/* meses con datos (más reciente primero) */
+function monthsAll(){const t=today(),now=ymOf(t);let first=D.movs.reduce((a,x)=>x.f<a?x.f:a,now).slice(0,7);const out=[];let y=+first.slice(0,4),m=+first.slice(5,7)-1;
+ while(true){const k=y+'-'+pad(m+1);out.push(k);if(k>=now)break;m++;if(m>11){m=0;y++}}return out.reverse()}
+const ymL=k=>{const m=+k.slice(5,7)-1;return MESL[m][0].toUpperCase()+MESL[m].slice(1)+' '+k.slice(0,4)};
+function fillSel(id,opts,keep){const el=$(id),v=el.value;el.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');if(keep&&opts.some(o=>o[0]===v))el.value=v}
+
+function renderCmp(t){
+ const ys=[...new Set(monthsAll().map(k=>k.slice(0,4)))];fillSel('cmpY',ys.map(y=>[y,y]),1);
+ const cs=[...new Set(D.movs.filter(x=>x.t==='gas'&&x.w!=='ext').map(x=>x.bill?'Obligatorios':x.cat))].sort();
+ fillSel('cmpC',[['tot','Ingresos vs gastos'],['ob','Obligatorios / necesidades / gustos'],...cs.map(k=>['c:'+k,'Solo '+k])],1);
+ const y=$('cmpY').value||String(t.getFullYear()),mode=$('cmpC').value||'tot',now=ymOf(t);
+ const rows=[];for(let m=0;m<12;m++){const k=y+'-'+pad(m+1);if(k>now)break;const S=monthStats(k);rows.push([k,S])}
+ while(rows.length>1&&!rows[0][1].ing&&!rows[0][1].gas)rows.shift();
+ if(!rows.length){$('cmp').innerHTML='<p class="empty">Sin datos.</p>';$('cmpCap').textContent='';return}
+ const sh=k=>MESL[+k.slice(5,7)-1].slice(0,3);
+ if(mode==='tot'){const mx=Math.max(1,...rows.map(([,S])=>Math.max(S.ing,S.gas)));
+  $('cmp').innerHTML=rows.map(([k,S])=>`<div class="cats"><div class="r"><span><b>${sh(k)}</b></span><div><div class="t" style="margin-bottom:3px"><i style="width:${S.ing/mx*100}%;background:var(--go)"></i></div><div class="t"><i style="width:${S.gas/mx*100}%;background:var(--stop)"></i></div></div><span class="amt" style="font-size:13px;text-align:right">+${fmt(S.ing)}<br>−${fmt(S.gas)}</span></div></div>`).join('')+
+  `<p class="small" style="margin:8px 0 0">Verde: ingresos. Rojo: gastos. Total ${y}: ingresos ${fmt(rows.reduce((a,[,S])=>a+S.ing,0))}, gastos ${fmt(rows.reduce((a,[,S])=>a+S.gas,0))}, ahorro ${fmt(rows.reduce((a,[,S])=>a+S.ing-S.gas,0))}.</p>`;
+  $('cmpCap').textContent='No cuenta lo marcado "No descontar".'}
+ else if(mode==='ob'){const mx=Math.max(1,...rows.map(([,S])=>S.gas));
+  $('cmp').innerHTML=rows.map(([k,S])=>`<div class="cats"><div class="r"><span><b>${sh(k)}</b></span><div class="t" style="display:flex"><i style="width:${S.ob/mx*100}%;background:#0f2a5c"></i><i style="width:${S.nec/mx*100}%;background:var(--amb)"></i><i style="width:${S.gus/mx*100}%;background:var(--stop)"></i></div><span class="amt">${fmt(S.gas)}</span></div></div>`).join('');
+  $('cmpCap').textContent='Azul oscuro: obligatorios. Amarillo: necesidades. Rojo: gustos.'}
+ else{const cat=mode.slice(2),vals=rows.map(([k,S])=>[k,S.by[cat]||0]),mx=Math.max(1,...vals.map(v=>v[1])),con=vals.filter(v=>v[1]>0),avg=con.length?con.reduce((a,v)=>a+v[1],0)/con.length:0;
+  $('cmp').innerHTML=vals.map(([k,v],i)=>{const p=i?vals[i-1][1]:0,ch=p?Math.round((v/p-1)*100):null;return `<div class="cats"><div class="r"><span><b>${sh(k)}</b></span><div class="t"><i class="${cat==='Obligatorios'?'ob':isG(cat)?'gu':''}" style="width:${v/mx*100}%"></i></div><span class="amt">${fmt(v)}${ch!==null&&Math.abs(ch)>=20?` <span class="st ${ch>0?'bad':'ok'}">${ch>0?'+':''}${ch}%</span>`:''}</span></div></div>`}).join('');
+  $('cmpCap').textContent=`Promedio de ${cat} en los meses con gasto: ${fmt(avg)}. El porcentaje compara con el mes anterior.`}
+}
 
 /* ---------- declaración de renta (Colombia, DIAN) ----------
  UVT 2025 $49.799 y 2026 $52.374 (Res. DIAN 000238 de 2025); 2027 $55.673 es proyecto de la DIAN.
@@ -447,7 +481,12 @@ function render(){
 function renderMovs(){
  const q=norm($('search').value);
  const all=[...D.movs].sort((a,b)=>b.f.localeCompare(a.f)||b.ts-a.ts);
- const vis=all.filter(x=>!q||norm(x.d+' '+x.cat).includes(q));const lim=q?300:25;
+ const MS=monthsAll(),ys=[...new Set(MS.map(k=>k.slice(0,4)))];
+ fillSel('mFil',[['','Todos los meses'],...ys.flatMap(y=>[['y:'+y,'Todo el año '+y],...MS.filter(k=>k.startsWith(y)).map(k=>[k,'  '+ymL(k)])])],1);
+ const fv=$('mFil').value,fk=fv.startsWith('y:')?fv.slice(2):fv;
+ const vis=all.filter(x=>(!fk||x.f.startsWith(fk))&&(!q||norm(x.d+' '+x.cat).includes(q)));const lim=q||fk?500:25;
+ {const cn=w=>(w||'cta')!=='ext',si=vis.filter(x=>x.t==='ing'&&cn(x.w)).reduce((a,x)=>a+x.m,0),sg=vis.filter(x=>x.t==='gas'&&cn(x.w)).reduce((a,x)=>a+x.m,0);
+  $('mFilSum').innerHTML=fk?`En ${fv.startsWith('y:')?'el año '+fk:ymL(fk)}: ingresos <b>${fmt(si)}</b> · gastos <b>${fmt(sg)}</b> · quedó <b>${fmt(si-sg)}</b>`:''}
  $('movs').innerHTML=vis.slice(0,lim).map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio':x.cat)} · ${x.t==='tra'?'cuenta → por fuera':(x.w==='efe'?'por fuera de la cuenta':x.w==='ext'?'no descontado':'cuenta')}</span></div><span class="amt ${x.t==='ing'?'inc':''}">${x.t==='tra'?fmt(x.m):(x.t==='ing'?'+':'')+fmt(x.t==='ing'?x.m:-x.m)}</span><button class="x" data-del="${esc(x.id)}" aria-label="Borrar">✕</button></div>`).join('')||'<p class="empty">Aún no hay movimientos.</p>';
  $('movCap').textContent=vis.length>lim?`Mostrando los ${lim} más recientes de ${vis.length}. Usa el buscador para ver otros.`:'';
  {const c=D.cfg||{},ini=(c.saldo0||0)+(c.efe0||0),cnt=w=>(w||'cta')!=='ext';
@@ -458,9 +497,19 @@ function renderMovs(){
 }
 
 function renderAnalisis(M){
- const{t,c}=M;const ym=ymOf(t);const prevYm=ymOf(new Date(t.getFullYear(),t.getMonth()-1,1));
- const S=monthStats(ym),P=monthStats(prevYm);
- $('aTitle').textContent='Este mes: '+MESL[t.getMonth()];
+ const{t,c}=M;const MS=monthsAll();fillSel('aMes',MS.map(k=>[k,k===ymOf(t)?ymL(k)+' (este mes)':ymL(k)]),1);
+ const sel=$('aMes').value||ymOf(t),sd=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1);
+ const ym=ymOf(t);const prevYm=ymOf(new Date(sd.getFullYear(),sd.getMonth()-1,1));
+ const S=monthStats(sel),P=monthStats(prevYm),S0=monthStats(ym);
+ $('aTitle').textContent=sel===ym?'Este mes: '+MESL[t.getMonth()]:'Mes de '+ymL(sel);
+ renderCmp(t);
+ {const nd=new Date(sd.getFullYear(),sd.getMonth()+1,0).getDate(),v=Array(nd).fill(0);
+  for(const x of D.movs)if(x.t==='gas'&&x.w!=='ext'&&x.f.startsWith(sel))v[+x.f.slice(8,10)-1]+=x.m;
+  const mx=Math.max(1,...v),top=v.map((m,i)=>[m,i+1]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3),tops=top.map(a=>a[1]);
+  const wd=['dom','lun','mar','mié','jue','vie','sáb'];
+  $('aDias').innerHTML=`<div style="display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid var(--line)">`+v.map((m,i)=>`<div title="${i+1}: ${fmt(m)}" style="flex:1;height:${m?Math.max(3,m/mx*100):0}%;background:${tops.includes(i+1)?'var(--stop)':'#1f5fd6'};border-radius:3px 3px 0 0"></div>`).join('')+`</div><div style="display:flex;gap:2px;font-size:10px;color:var(--mut)">`+v.map((m,i)=>`<span style="flex:1;text-align:center">${(i+1)%5===0||i===0?i+1:''}</span>`).join('')+'</div>';
+  const byW=Array(7).fill(0);v.forEach((m,i)=>byW[new Date(sd.getFullYear(),sd.getMonth(),i+1).getDay()]+=m);const wMax=byW.indexOf(Math.max(...byW));
+  $('aDiasCap').innerHTML=top.length?`Días que más gastaste: ${top.map(([m,d])=>`<b>${wd[new Date(sd.getFullYear(),sd.getMonth(),d).getDay()]} ${d}</b> (${fmt(m)})`).join(', ')}. El día de la semana que más gastas es el <b>${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][wMax]}</b>.`:'Aún no hay gastos este mes.'}
  $('aIng').textContent=fmt(S.ing);$('aGas').textContent=fmt(S.gas);const aho=S.ing-S.gas;$('aAho').textContent=fmt(aho);$('aAho').style.color=aho<0?'var(--stop)':'var(--go)';
  const tot=Math.max(1,S.ing,S.gas);const parts=[['Obligatorios',S.ob,'#0f2a5c'],['Necesidades',S.nec,'var(--amb)'],['Gustos',S.gus,'var(--stop)'],['Ahorro',Math.max(0,aho),'var(--go)']];
  $('aSplit').innerHTML=parts.map(([n,v,col])=>`<i style="width:${v/tot*100}%;background:${col}" title="${n}"></i>`).join('');
@@ -468,21 +517,21 @@ function renderAnalisis(M){
  const by=Object.entries(S.by).sort((a,b)=>b[1]-a[1]);const mx=by[0]?.[1]||1;
  $('aCats').innerHTML=by.map(([k,v])=>{const p=P.by[k]||0;const ch=p?Math.round((v/p-1)*100):null;
   return `<div class="r"><span>${esc(k)}</span><div class="t"><i class="${k==='Obligatorios'?'ob':isG(k)?'gu':''}" style="width:${v/mx*100}%"></i></div><span class="amt">${fmt(v)}${k!=='Obligatorios'&&ch!==null&&Math.abs(ch)>=20?` <span class="st ${ch>0?'bad':'ok'}">${ch>0?'+':''}${ch}%</span>`:''}</span></div>`}).join('')||'<p class="empty">Registra tus gastos para ver el análisis.</p>';
- $('aCatCap').textContent=by.length?'Rojo son gustos; negro, obligatorios. El porcentaje compara con el mes pasado.':'';
+ $('aCatCap').textContent=by.length?`Rojo son gustos; negro, obligatorios. El porcentaje compara con ${ymL(prevYm)}.`:'';
  // hormiga
  const H=hormiga(c,t);
  $('aHor').innerHTML=H.count?`<p style="margin:0 0 8px">En los últimos 30 días hiciste <b>${H.count}</b> compras pequeñas (menos de ${fmt(c.hor)}) que suman <b>${fmt(H.total)}</b>. Al año serían unos <b>${fmt(H.total/30*365)}</b>.</p>`+H.list.slice(0,5).map(x=>`<div class="bill"><div class="nm"><b>${esc(x.n)}</b><span class="small">${x.c} veces</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">No vemos gastos hormiga en los últimos 30 días.</p>';
  // recomendaciones
- const R=[];const ing=Math.max(S.ing,c.sal*2);const aho2=ing-S.gas;
+ const R=[];const ing=Math.max(S0.ing,c.sal*2);const aho2=ing-S0.gas;
  const prM=D.movs.find(x=>x.t==='ing'&&x.cat==='Prima'&&x.f.startsWith(ym));const prN=primaInfo(c,t);
  if(prM||prN)R.push(['Plan para tu prima',`${prM?'Te llegó':'Te va a llegar'} la prima (${fmt(prM?prM.m:prN.monto)}). Una buena regla: la mitad a ahorro o a abonar deudas caras como la tarjeta, una parte para los gastos de ${t.getMonth()===11?'enero (matrículas, SOAT, impuestos)':'mitad de año'} y solo el resto para gustos.`]);
  if(ing>0){
-  if(aho2<0)R.push(['Estás gastando más de lo que ganas',`Este mes vas ${fmt(-aho2)} por encima de tus ingresos. Revisa primero los gustos (${fmt(S.gus)}).`]);
-  if(S.gus/ing>.3)R.push(['Tus gustos pasan del 30%',`Van ${Math.round(S.gus/ing*100)}% de tus ingresos. La regla 50/30/20 sugiere máximo 30%: serían ${fmt(ing*.3)}.`]);
-  if((S.ob+S.nec)/ing>.5)R.push(['Tus gastos fijos son altos',`Obligatorios y necesidades suman ${Math.round((S.ob+S.nec)/ing*100)}% de tus ingresos (lo sano es cerca del 50%). Busca planes más baratos de celular, internet o seguros.`]);
-  if(aho>=0&&aho/ing<.2&&t.getDate()>=20)R.push(['Apunta a ahorrar el 20%',`Este mes llevas ${Math.round(Math.max(0,aho)/ing*100)}%. Separa ${fmt(c.sal*.1)} apenas llegue cada quincena, antes de gastar.`])}
+  if(aho2<0)R.push(['Estás gastando más de lo que ganas',`Este mes vas ${fmt(-aho2)} por encima de tus ingresos. Revisa primero los gustos (${fmt(S0.gus)}).`]);
+  if(S0.gus/ing>.3)R.push(['Tus gustos pasan del 30%',`Van ${Math.round(S0.gus/ing*100)}% de tus ingresos. La regla 50/30/20 sugiere máximo 30%: serían ${fmt(ing*.3)}.`]);
+  if((S0.ob+S0.nec)/ing>.5)R.push(['Tus gastos fijos son altos',`Obligatorios y necesidades suman ${Math.round((S0.ob+S0.nec)/ing*100)}% de tus ingresos (lo sano es cerca del 50%). Busca planes más baratos de celular, internet o seguros.`]);
+  if((S0.ing-S0.gas)>=0&&(S0.ing-S0.gas)/ing<.2&&t.getDate()>=20)R.push(['Apunta a ahorrar el 20%',`Este mes llevas ${Math.round(Math.max(0,S0.ing-S0.gas)/ing*100)}%. Separa ${fmt(c.sal*.1)} apenas llegue cada quincena, antes de gastar.`])}
  if(H.list[0])R.push([`Recorta ${H.list[0].n}`,`Si lo reduces a la mitad ahorras unos ${fmt(H.list[0].m/2/30*365)} al año.`]);
- for(const[k,v]of by){const p=P.by[k]||0;if(p>0&&v>p*1.3&&k!=='Obligatorios'&&v-p>30000){R.push([`${k} subió ${Math.round((v/p-1)*100)}%`,`Llevas ${fmt(v)} contra ${fmt(p)} el mes pasado.`]);break}}
+ {const P0=monthStats(ymOf(new Date(t.getFullYear(),t.getMonth()-1,1)));for(const[k,v]of Object.entries(S0.by)){const p=P0.by[k]||0;if(p>0&&v>p*1.3&&k!=='Obligatorios'&&v-p>30000){R.push([`${k} subió ${Math.round((v/p-1)*100)}%`,`Llevas ${fmt(v)} contra ${fmt(p)} el mes pasado.`]);break}}}
  const tc=D.bills.find(b=>/tarjeta|tc|credito/i.test(norm(b.n)));if(tc)R.push(['Paga el total de la tarjeta',`Si pagas solo el mínimo de ${tc.n}, los intereses se comen tu quincena. Prioriza pagar el total antes de gustos.`]);
  if(!R.length)R.push(['Vas por buen camino','Sigue registrando tus gastos: con más datos las recomendaciones son más precisas.']);
  const RR=renta(c,t);const fy=RR.ag+1;
@@ -514,7 +563,8 @@ $('rForm').addEventListener('submit',e=>{e.preventDefault();const m=num($('rAmt'
  const x={id:uid(),t:rType,m,cat:rType==='tra'?'Retiro':rCat,w:rType==='tra'?'cta':rW,d:$('rDesc').value.trim()||(rType==='tra'?'Retiro':''),f:$('rDate').value||ds(today()),ts:Date.now()};
  D.movs.push(x);save();$('rAmt').value='';$('rDesc').value='';$('rDate').value=ds(today());render();
  const M=model();toast(rType==='gas'?`Gasto guardado. Te quedan ${fmt(Math.max(0,M.libre))} hasta la quincena.`:rType==='ing'?`Ingreso guardado. Ahora tienes ${fmt(M.saldo)} entre la cuenta y lo de por fuera.`:'Retiro guardado.',()=>{D.movs=D.movs.filter(y=>y.id!==x.id);save();render()})});
-$('search').addEventListener('input',renderMovs);
+$('search').addEventListener('input',renderMovs);$('mFil').addEventListener('change',renderMovs);
+for(const id of['aMes','cmpY','cmpC'])$(id).addEventListener('change',()=>renderAnalisis(model()));
 
 /* ---------- obligatorios ---------- */
 $('bMes').innerHTML=MESL.map((m,i)=>`<option value="${i}">${m[0].toUpperCase()+m.slice(1)}</option>`).join('');
