@@ -510,7 +510,7 @@ $('bHist').addEventListener('click',e=>{const bt=e.target.closest('[data-unpay]'
 function resetBill(){$('bForm').reset();$('bHist').hidden=true;setTimeout(freqUI);$('bId').value='';$('bTitle').textContent='Agregar pago obligatorio';$('bBtn').textContent='Agregar';$('bCancel').hidden=true}
 $('bForm').addEventListener('submit',e=>{e.preventDefault();const n=$('bName').value.trim(),prom=num($('bAmt').value),cl=v=>Math.min(31,Math.max(1,parseInt(v)||1)),dia=cl($('bDay').value);if(!n||!(prom>0))return;
  const freq=$('bFreq').value,extra={freq,dia2:freq==='quincenal'?cl($('bDay2').value||Math.min(31,dia+15)):null,mes:['bimestral','trimestral','anual'].includes(freq)?+$('bMes').value:null,adel:$('bAdel').checked};
- const id=$('bId').value;if(id){const b=D.bills.find(x=>x.id===id);if(b)Object.assign(b,{n,prom,dia,...extra})}else D.bills.push({id:uid(),n,prom,dia,...extra,pagos:{},desde:ds(today())});
+ const id=$('bId').value;if(id){const b=D.bills.find(x=>x.id===id);if(b)Object.assign(b,{n,prom,dia,...extra})}else D.bills.push({id:uid(),n,prom,dia,...extra,pagos:{},desde:ds(new Date(today().getFullYear(),today().getMonth(),1))});
  save();resetBill();render()});
 $('bCancel').onclick=resetBill;
 function openPay(id){const b=D.bills.find(x=>x.id===id);if(!b)return;location.hash!=='#pagos'&&(location.hash='pagos');
@@ -585,6 +585,8 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'
 if(!D.mig1){for(const b of D.bills){for(const x of D.movs.filter(x=>x.bill===b.id)){const f=pd(x.f),mi=new Date(f.getFullYear(),f.getMonth(),1),mf=new Date(f.getFullYear(),f.getMonth()+1,0);
  const k=Object.keys(b.pagos||{}).find(k=>b.pagos[k]===x.m&&pd(k)>mf);const own=dues(b,mi,mf)[0];
  if(k&&own&&!b.pagos[ds(own)]){b.pagos[ds(own)]=b.pagos[k];delete b.pagos[k]}}}D.mig1=1;save()}
+/* los pagos de este mes que vencieron antes de agregarlos también cuentan (quedan vencidos si no se han pagado) */
+if(!D.mig2){for(const b of D.bills)if(b.desde){const d=pd(b.desde);b.desde=ds(new Date(d.getFullYear(),d.getMonth(),1))}D.mig2=1;save()}
 route();render();
 }
 </script>
