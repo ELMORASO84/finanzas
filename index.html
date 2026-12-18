@@ -256,7 +256,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 18 dic · a</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 18 dic · b</span></p>
 </section>
 </main>
 
@@ -291,7 +291,7 @@ const dayIn=(y,m,d)=>new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 
 /* categorías: n = necesidad, g = gusto (no esencial) */
-const CATS=[['Mercado','n'],['Transporte','n'],['Salud','n'],['Hogar','n'],['Educación','n'],['Comida fuera','g'],['Domicilios','g'],['Café y snacks','g'],['Ocio','g'],['Ropa y compras','g'],['Suscripciones','g'],['Otros','g']];
+const CATS=[['Mercado','n'],['Transporte','n'],['Salud','n'],['Hogar','n'],['Educación','n'],['Pago préstamos','n'],['Comida fuera','g'],['Domicilios','g'],['Café y snacks','g'],['Ocio','g'],['Ropa y compras','g'],['Suscripciones','g'],['Otros','g']];
 const ICATS=['Salario','Prima','Extra','Otro ingreso'];
 const isG=c=>(CATS.find(x=>x[0]===c)||['', 'g'])[1]==='g';
 const PRESETS=[['Luz',10],['Agua',12],['Gas',8],['Internet',15],['Celular',20],['Tarjeta de crédito',5],['Arriendo',1],['Administración',5]];
