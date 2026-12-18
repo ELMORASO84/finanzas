@@ -256,7 +256,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 17 dic · y</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 18 dic · a</span></p>
 </section>
 </main>
 
@@ -487,7 +487,7 @@ function renderMovs(){
  const vis=all.filter(x=>(!fk||x.f.startsWith(fk))&&(!q||norm(x.d+' '+x.cat).includes(q)));const lim=q||fk?500:25;
  {const cn=w=>(w||'cta')!=='ext',si=vis.filter(x=>x.t==='ing'&&cn(x.w)).reduce((a,x)=>a+x.m,0),sg=vis.filter(x=>x.t==='gas'&&cn(x.w)).reduce((a,x)=>a+x.m,0);
   $('mFilSum').innerHTML=fk?`En ${fv.startsWith('y:')?'el año '+fk:ymL(fk)}: ingresos <b>${fmt(si)}</b> · gastos <b>${fmt(sg)}</b> · quedó <b>${fmt(si-sg)}</b>`:''}
- $('movs').innerHTML=vis.slice(0,lim).map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio':x.cat)} · ${x.t==='tra'?'cuenta → por fuera':(x.w==='efe'?'por fuera de la cuenta':x.w==='ext'?'no descontado':'cuenta')}</span></div><span class="amt ${x.t==='ing'?'inc':''}">${x.t==='tra'?fmt(x.m):(x.t==='ing'?'+':'')+fmt(x.t==='ing'?x.m:-x.m)}</span>${x.t!=='tra'&&!x.bill?`<button class="x" data-edm="${esc(x.id)}" aria-label="Editar">✎</button>`:''}<button class="x" data-del="${esc(x.id)}" aria-label="Borrar">✕</button></div>`).join('')||'<p class="empty">Aún no hay movimientos.</p>';
+ $('movs').innerHTML=vis.slice(0,lim).map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio':x.cat)} · ${x.t==='tra'?'cuenta → por fuera':(x.w==='efe'?'por fuera de la cuenta':x.w==='ext'?'no descontado':'cuenta')}</span></div><span class="amt ${x.t==='ing'?'inc':''}">${x.t==='tra'?fmt(x.m):(x.t==='ing'?'+':'')+fmt(x.t==='ing'?x.m:-x.m)}</span><button class="x" data-edm="${esc(x.id)}" aria-label="Editar">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Borrar">✕</button></div>`).join('')||'<p class="empty">Aún no hay movimientos.</p>';
  $('movCap').textContent=vis.length>lim?`Mostrando los ${lim} más recientes de ${vis.length}. Usa el buscador para ver otros.`:'';
  {const c=D.cfg||{},ini=(c.saldo0||0)+(c.efe0||0),cnt=w=>(w||'cta')!=='ext';
   const ing=D.movs.filter(x=>x.t==='ing'&&cnt(x.w)),gas=D.movs.filter(x=>x.t==='gas'&&cnt(x.w)),ext=D.movs.filter(x=>x.w==='ext');
@@ -567,17 +567,17 @@ $('rForm').addEventListener('submit',e=>{e.preventDefault();const m=num($('rAmt'
 $('movs').addEventListener('click',e=>{
  const ed=e.target.closest('[data-edm]');
  if(ed){e.stopPropagation();const x=D.movs.find(y=>y.id===ed.dataset.edm);if(!x)return;const row=ed.closest('.mov');
-  const cl=x.t==='gas'?CATS.map(c=>c[0]):ICATS,ws=x.t==='gas'?[['cta','Cuenta'],['efe','Por fuera de la cuenta'],['ext','No descontar']]:[['cta','Cuenta'],['efe','Por fuera de la cuenta']];
+  const tra=x.t==='tra',bl=!!x.bill,cl=x.t==='gas'?CATS.map(c=>c[0]):ICATS,ws=x.t==='gas'?[['cta','Cuenta'],['efe','Por fuera de la cuenta'],['ext','No descontar']]:[['cta','Cuenta'],['efe','Por fuera de la cuenta']];
   const o=(L,v)=>L.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
-  row.outerHTML=`<div class="mov" style="display:block;background:var(--card2);padding:10px;border-radius:12px" data-form="${esc(x.id)}"><b>Editar ${x.t==='gas'?'gasto':'ingreso'}</b>
-   <div class="row"><div><label>Categoría</label><select class="eC">${o(cl.map(k=>[k,k]),x.cat)}</select></div><div><label>Valor</label><input class="eM" inputmode="numeric" value="${x.m.toLocaleString('es-CO')}"></div></div>
-   <div class="row"><div><label>Fecha</label><input class="eF" type="date" value="${x.f}"></div><div><label>De dónde</label><select class="eW">${o(ws,x.w||'cta')}</select></div></div>
+  row.outerHTML=`<div class="mov" style="display:block;background:var(--card2);padding:10px;border-radius:12px" data-form="${esc(x.id)}"><b>Editar ${tra?'retiro':bl?'pago obligatorio':x.t==='gas'?'gasto':'ingreso'}</b>
+   <div class="row"><div><label>Categoría</label>${tra||bl?`<input disabled value="${tra?'Retiro':'Obligatorio'}"><input type="hidden" class="eC" value="${esc(x.cat)}">`:`<select class="eC">${o(cl.map(k=>[k,k]),x.cat)}</select>`}</div><div><label>Valor</label><input class="eM" inputmode="numeric" value="${x.m.toLocaleString('es-CO')}"></div></div>
+   <div class="row"><div><label>Fecha</label><input class="eF" type="date" value="${x.f}"></div><div><label>De dónde</label>${tra?`<input disabled value="Cuenta → por fuera"><input type="hidden" class="eW" value="cta">`:`<select class="eW">${o(ws,x.w||'cta')}</select>`}</div></div>
    <label>Detalle</label><input class="eD" value="${esc(x.d||'')}" autocomplete="off">
    <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="sm" data-esave="${esc(x.id)}">Guardar</button><button type="button" class="sm alt" data-ecan="1">Cancelar</button></div></div>`;return}
  const sv_=e.target.closest('[data-esave]');
  if(sv_){e.stopPropagation();const x=D.movs.find(y=>y.id===sv_.dataset.esave),f=sv_.closest('[data-form]');if(!x||!f)return;const m=num(f.querySelector('.eM').value);if(!(m>0)){f.querySelector('.eM').focus();return}
-  const old={...x};Object.assign(x,{cat:f.querySelector('.eC').value,m,f:f.querySelector('.eF').value||x.f,w:f.querySelector('.eW').value,d:f.querySelector('.eD').value.trim()});
-  save();render();toast('Movimiento actualizado.',()=>{Object.assign(x,old);save();render()});return}
+  const old={...x};let bk=null,bo;if(x.bill&&m!==x.m){const bl_=D.bills.find(y=>y.id===x.bill);if(bl_)for(const[k,v]of Object.entries(bl_.pagos||{}))if(v===x.m){bk=k;bo=bl_;bl_.pagos[k]=m;break}}Object.assign(x,{cat:f.querySelector('.eC').value,m,f:f.querySelector('.eF').value||x.f,w:f.querySelector('.eW').value,d:f.querySelector('.eD').value.trim()});
+  save();render();toast('Movimiento actualizado.',()=>{Object.assign(x,old);if(bk)bo.pagos[bk]=old.m;save();render()});return}
  if(e.target.closest('[data-ecan]')){e.stopPropagation();renderMovs()}
 });
 $('search').addEventListener('input',renderMovs);$('mFil').addEventListener('change',renderMovs);
