@@ -94,7 +94,7 @@ button.wide{width:100%;margin-top:14px;min-height:52px;font-size:18px}
 .cats .t i.ob{background:#0f2a5c}.cats .t i.gu{background:var(--stop);border:0}
 .split{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:8px 0}
 .split i{display:block;height:100%}
-.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.leg{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;margin-top:8px}
 .leg b{font-weight:700}
 .tip{padding:10px 0;border-bottom:1px solid var(--line)}
 .tip:last-child{border:0}
@@ -220,7 +220,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
  <div class="card"><h2 id="aTitle">Este mes</h2>
   <select id="aMes" aria-label="Mes a analizar" style="margin-bottom:10px"></select>
   <div class="figs" style="margin-bottom:6px"><div><span>Ingresos</span><strong id="aIng"></strong></div><div><span>Gastos</span><strong id="aGas"></strong></div><div><span>Ahorro</span><strong id="aAho"></strong></div></div>
-  <p class="small" style="margin:12px 0 0">En qué se va tu plata</p>
+  <p class="small" style="margin:12px 0 0">En qué se va tu plata (toca un grupo para ver cada compra)</p>
   <div class="split" id="aSplit"></div><div class="leg" id="aLeg"></div>
  </div>
  <div class="card"><h2>Por categoría</h2><div class="cats" id="aCats"></div><p class="small" id="aCatCap"></p></div>
@@ -260,7 +260,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 20 dic · b</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 20 dic · c</span></p>
 </section>
 </main>
 
@@ -532,13 +532,13 @@ function renderAnalisis(M){
   const byW=Array(7).fill(0);v.forEach((m,i)=>byW[new Date(sd.getFullYear(),sd.getMonth(),i+1).getDay()]+=m);const wMax=byW.indexOf(Math.max(...byW));
   $('aDiasCap').innerHTML=top.length?`Días que más gastaste: ${top.map(([m,d])=>`<b>${wd[new Date(sd.getFullYear(),sd.getMonth(),d).getDay()]} ${d}</b> (${fmt(m)})`).join(', ')}. El día de la semana que más gastas es el <b>${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][wMax]}</b>. Toca una barra o un día de la lista para ver el detalle.`:'Aún no hay gastos este mes.'}
  $('aIng').textContent=fmt(S.ing);$('aGas').textContent=fmt(S.gas);const aho=S.ing-S.gas;$('aAho').textContent=fmt(aho);$('aAho').style.color=aho<0?'var(--stop)':'var(--go)';
- const tot=Math.max(1,S.ing,S.gas);const parts=[['Obligatorios',S.ob,'#0f2a5c'],['Necesidades',S.nec,'var(--amb)'],['Gustos',S.gus,'var(--stop)'],['Ahorro',Math.max(0,aho),'var(--go)']];
- $('aSplit').innerHTML=parts.map(([n,v,col])=>`<i style="width:${v/tot*100}%;background:${col}" title="${n}"></i>`).join('');
- $('aLeg').innerHTML=parts.map(([n,v,col])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${col}"></i> ${n} <b>${Math.round(v/tot*100)}%</b></span>`).join('');
+ const tot=Math.max(1,S.ing,S.gas);const parts=[['Obligatorios',S.ob,'#0f2a5c','ob'],['Necesidades',S.nec,'var(--amb)','nec'],['Gustos',S.gus,'var(--stop)','gus'],['Ahorro',Math.max(0,aho),'var(--go)','aho']];$('aSplit').dataset.ym=sel;
+ $('aSplit').innerHTML=parts.map(([n,v,col,k])=>`<i data-grp="${k}" style="cursor:pointer;width:${v/tot*100}%;background:${col}" title="${n}"></i>`).join('');
+ $('aLeg').dataset.hint=1;$('aLeg').innerHTML=parts.map(([n,v,col,k])=>`<span data-grp="${k}" role="button" tabindex="0" style="cursor:pointer;padding:6px 8px;border:1px solid var(--line);border-radius:999px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${col}"></i> ${n} <b>${Math.round(v/tot*100)}%</b></span>`).join('');
  const by=Object.entries(S.by).sort((a,b)=>b[1]-a[1]);const mx=by[0]?.[1]||1;
  $('aCats').innerHTML=by.map(([k,v])=>{const p=P.by[k]||0;const ch=p?Math.round((v/p-1)*100):null;
-  return `<div class="r"><span>${esc(k)}</span><div class="t"><i class="${k==='Obligatorios'?'ob':isG(k)?'gu':''}" style="width:${v/mx*100}%"></i></div><span class="amt">${fmt(v)}${k!=='Obligatorios'&&ch!==null&&Math.abs(ch)>=20?` <span class="st ${ch>0?'bad':'ok'}">${ch>0?'+':''}${ch}%</span>`:''}</span></div>`}).join('')||'<p class="empty">Registra tus gastos para ver el análisis.</p>';
- $('aCatCap').textContent=by.length?`Rojo son gustos; negro, obligatorios. El porcentaje compara con ${ymL(prevYm)}.`:'';
+  return `<div class="r" data-catd="${esc(k)}" style="cursor:pointer"><span>${esc(k)}</span><div class="t"><i class="${k==='Obligatorios'?'ob':isG(k)?'gu':''}" style="width:${v/mx*100}%"></i></div><span class="amt">${fmt(v)}${k!=='Obligatorios'&&ch!==null&&Math.abs(ch)>=20?` <span class="st ${ch>0?'bad':'ok'}">${ch>0?'+':''}${ch}%</span>`:''}</span></div>`}).join('')||'<p class="empty">Registra tus gastos para ver el análisis.</p>';
+ $('aCats').dataset.ym=sel;$('aCatCap').textContent=by.length?`Rojo son gustos; negro, obligatorios. El porcentaje compara con ${ymL(prevYm)}. Toca una categoría para ver cada compra.`:'';
  // hormiga
  const H=hormiga(c,t);
  $('aHor').innerHTML=H.count?`<p style="margin:0 0 8px">En los últimos 30 días hiciste <b>${H.count}</b> compras pequeñas (menos de ${fmt(c.hor)}) que suman <b>${fmt(H.total)}</b>. Al año serían unos <b>${fmt(H.total/30*365)}</b>.</p>`+H.list.slice(0,5).map(x=>`<div class="bill"><div class="nm"><b>${esc(x.n)}</b><span class="small">${x.c} veces</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">No vemos gastos hormiga en los últimos 30 días.</p>';
@@ -603,6 +603,23 @@ $('movs').addEventListener('click',e=>{
   save();render();toast('Movimiento actualizado.',()=>{Object.assign(x,old);if(bk)bo.pagos[bk]=old.m;save();render()});return}
  if(e.target.closest('[data-ecan]')){e.stopPropagation();renderMovs()}
 });
+function openDet(title,L,note){const cnt=L.filter(x=>x.w!=='ext'),tot=cnt.reduce((a,x)=>a+x.m,0),ext=L.filter(x=>x.w==='ext');
+ $('dayT').textContent=title;
+ $('dayL').innerHTML=(L.length?L.map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio':x.cat)} · ${x.w==='efe'?'por fuera de la cuenta':x.w==='ext'?'no descontado':'cuenta'}</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">No hay gastos aquí.</p>')+
+  `<div style="display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin-top:10px"><span>Total</span><span>${fmt(tot)}</span></div>`+
+  `<p class="small" style="margin:4px 0 0">${cnt.length} ${cnt.length===1?'compra':'compras'}${ext.length?`. No incluye ${fmt(ext.reduce((a,x)=>a+x.m,0))} marcados "No descontar"`:''}.${note?' '+note:''}</p>`;
+ $('dayM').hidden=false}
+const gasM=ym=>D.movs.filter(x=>x.t==='gas'&&x.f.startsWith(ym)).sort((a,b)=>b.m-a.m);
+const ymName=ym=>MESL[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+function grpOpen(k){const ym=$('aSplit').dataset.ym;if(!ym)return;const G=gasM(ym);
+ if(k==='aho'){const S=monthStats(ym);$('dayT').textContent='Ahorro de '+ymName(ym);
+  $('dayL').innerHTML=`<div class="mov"><div class="nm">Ingresos del mes</div><span class="amt inc">+${fmt(S.ing)}</span></div><div class="mov"><div class="nm">Obligatorios</div><span class="amt">−${fmt(S.ob)}</span></div><div class="mov"><div class="nm">Necesidades</div><span class="amt">−${fmt(S.nec)}</span></div><div class="mov"><div class="nm">Gustos</div><span class="amt">−${fmt(S.gus)}</span></div><div style="display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin-top:10px"><span>Te quedó</span><span>${fmt(S.ing-S.gas)}</span></div>`;$('dayM').hidden=false;return}
+ const f={ob:x=>x.bill,nec:x=>!x.bill&&!isG(x.cat),gus:x=>!x.bill&&isG(x.cat)}[k],n={ob:'Obligatorios',nec:'Necesidades',gus:'Gustos'}[k];
+ openDet(n+' de '+ymName(ym),G.filter(f),k==='nec'?'Necesidades: mercado, transporte, salud, hogar, educación y préstamos.':k==='gus'?'Gustos: comida fuera, domicilios, café, ocio, ropa, suscripciones y otros.':'')}
+$('aSplit').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
+$('aLeg').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
+$('aCats').addEventListener('click',e=>{const r=e.target.closest('[data-catd]');if(!r)return;const ym=$('aCats').dataset.ym,k=r.dataset.catd;
+ openDet(k+' de '+ymName(ym),gasM(ym).filter(x=>k==='Obligatorios'?x.bill:(!x.bill&&x.cat===k)))});
 $('aDias').addEventListener('click',e=>{const bar=e.target.closest('[data-dia]');let d=bar?+bar.dataset.dia:0;
  if(!d){const r=$('aDias').getBoundingClientRect(),n=$('aDias').querySelectorAll('[data-dia]').length;if(!n)return;d=Math.min(n,Math.max(1,Math.ceil((e.clientX-r.left)/r.width*n)))}
  const ym=$('aDias').dataset.ym,f=ym+'-'+pad(d),L=D.movs.filter(x=>x.t==='gas'&&x.f===f).sort((a,b)=>b.m-a.m);
