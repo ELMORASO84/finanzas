@@ -260,7 +260,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 20 dic · a</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 20 dic · b</span></p>
 </section>
 </main>
 
@@ -525,10 +525,12 @@ function renderAnalisis(M){
   for(const x of D.movs)if(x.t==='gas'&&x.w!=='ext'&&x.f.startsWith(sel))v[+x.f.slice(8,10)-1]+=x.m;
   const mx=Math.max(1,...v),top=v.map((m,i)=>[m,i+1]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3),tops=top.map(a=>a[1]);
   const wd=['dom','lun','mar','mié','jue','vie','sáb'];
-  $('aDias').innerHTML=`<div style="display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid var(--line)">`+v.map((m,i)=>`<div data-dia="${i+1}" title="${i+1}: ${fmt(m)}" style="cursor:pointer;flex:1;height:${m?Math.max(3,m/mx*100):0}%;background:${tops.includes(i+1)?'var(--stop)':'#1f5fd6'};border-radius:3px 3px 0 0"></div>`).join('')+`</div><div style="display:flex;gap:2px;font-size:10px;color:var(--mut)">`+v.map((m,i)=>`<span style="flex:1;text-align:center">${(i+1)%5===0||i===0?i+1:''}</span>`).join('')+'</div>';
+  const days=v.map((m,i)=>[m,i+1]).filter(a=>a[0]>0);
+  $('aDias').innerHTML=`<div style="display:flex;align-items:stretch;gap:0;height:150px;border-bottom:1px solid var(--line)">`+v.map((m,i)=>`<div data-dia="${i+1}" title="${i+1}: ${fmt(m)}" style="cursor:pointer;flex:1;display:flex;align-items:flex-end;padding:0 1px"><i style="display:block;width:100%;height:${m?Math.max(4,m/mx*100):0}%;background:${tops.includes(i+1)?'var(--stop)':'#1f5fd6'};border-radius:3px 3px 0 0"></i></div>`).join('')+`</div><div style="display:flex;font-size:10px;color:var(--mut)">`+v.map((m,i)=>`<span data-dia="${i+1}" style="flex:1;text-align:center;padding:4px 0">${(i+1)%5===0||i===0?i+1:''}</span>`).join('')+'</div>'+
+   (days.length?`<p class="small" style="margin:10px 0 6px">O toca un día:</p><div class="chips" style="display:flex;flex-wrap:wrap;gap:6px">`+days.map(([m,d])=>`<button type="button" class="chip" data-dia="${d}" style="min-height:40px">${d} · ${fmt(m)}</button>`).join('')+'</div>':'');
   $('aDias').dataset.ym=sel;
   const byW=Array(7).fill(0);v.forEach((m,i)=>byW[new Date(sd.getFullYear(),sd.getMonth(),i+1).getDay()]+=m);const wMax=byW.indexOf(Math.max(...byW));
-  $('aDiasCap').innerHTML=top.length?`Días que más gastaste: ${top.map(([m,d])=>`<b>${wd[new Date(sd.getFullYear(),sd.getMonth(),d).getDay()]} ${d}</b> (${fmt(m)})`).join(', ')}. El día de la semana que más gastas es el <b>${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][wMax]}</b>. Toca una barra para ver el detalle del día.`:'Aún no hay gastos este mes.'}
+  $('aDiasCap').innerHTML=top.length?`Días que más gastaste: ${top.map(([m,d])=>`<b>${wd[new Date(sd.getFullYear(),sd.getMonth(),d).getDay()]} ${d}</b> (${fmt(m)})`).join(', ')}. El día de la semana que más gastas es el <b>${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][wMax]}</b>. Toca una barra o un día de la lista para ver el detalle.`:'Aún no hay gastos este mes.'}
  $('aIng').textContent=fmt(S.ing);$('aGas').textContent=fmt(S.gas);const aho=S.ing-S.gas;$('aAho').textContent=fmt(aho);$('aAho').style.color=aho<0?'var(--stop)':'var(--go)';
  const tot=Math.max(1,S.ing,S.gas);const parts=[['Obligatorios',S.ob,'#0f2a5c'],['Necesidades',S.nec,'var(--amb)'],['Gustos',S.gus,'var(--stop)'],['Ahorro',Math.max(0,aho),'var(--go)']];
  $('aSplit').innerHTML=parts.map(([n,v,col])=>`<i style="width:${v/tot*100}%;background:${col}" title="${n}"></i>`).join('');
