@@ -223,6 +223,8 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <p class="small" style="margin:12px 0 0">En qué se va tu plata (toca un grupo para ver cada compra)</p>
   <div class="split" id="aSplit"></div><div class="leg" id="aLeg"></div>
  </div>
+ <div class="card"><h2>Resumen de tus gastos</h2>
+  <div id="aRes"></div><p class="small" id="aResCap" style="margin:8px 0 0"></p></div>
  <div class="card"><h2>Por categoría</h2><div class="cats" id="aCats"></div><p class="small" id="aCatCap"></p></div>
  <div class="card"><h2>¿Qué días gastaste más?</h2><div id="aDias"></div><p class="small" id="aDiasCap"></p></div>
  <div class="card"><h2>Comparativa por meses</h2>
@@ -260,7 +262,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 20 dic · c</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 21 dic · a</span></p>
 </section>
 </main>
 
@@ -284,7 +286,8 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('es-CO');
+const grp=n=>String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const fmt=n=>(n<0?'−':'')+'$'+grp(n);
 const num=s=>{const v=parseFloat(String(s??'').replace(/[^\d,]/g,'').replace(',','.'));return isFinite(v)?v:0};
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -521,6 +524,9 @@ function renderAnalisis(M){
  const S=monthStats(sel),P=monthStats(prevYm),S0=monthStats(ym);
  $('aTitle').textContent=sel===ym?'Este mes: '+MESL[t.getMonth()]:'Mes de '+ymL(sel);
  renderCmp(t);
+ {const it=[['ob','Fijos','Obligatorios: arriendo, servicios, tarjetas, créditos',S.ob,'#0f2a5c'],['nec','Variables','Necesidades que cambian: mercado, transporte, salud, hogar',S.nec,'var(--amb)'],['gus','Puedes quitar o bajar','Gustos: domicilios, comida fuera, café, ocio, ropa, suscripciones',S.gus,'var(--stop)']],ib=Math.max(1,S.ing);
+  $('aRes').innerHTML=it.map(([k,n,dsc,v,col])=>`<div data-grp="${k}" role="button" tabindex="0" style="cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px;margin:6px 0;border:1px solid var(--line);border-left:6px solid ${col};border-radius:12px"><div style="flex:1"><b>${n}</b><span class="small" style="display:block">${dsc}</span></div><div style="text-align:right"><strong style="font:800 20px 'Barlow Condensed'">${fmt(v)}</strong><span class="small" style="display:block">${S.ing?Math.round(v/ib*100)+'% de tus ingresos':''}</span></div><span aria-hidden="true">›</span></div>`).join('');
+  $('aResCap').innerHTML=S.gus>0?`Si bajas a la mitad lo que puedes quitar, ahorras <b>${fmt(S.gus/2)}</b> al mes, unos <b>${fmt(S.gus/2*12)}</b> al año. Toca cada uno para ver el detalle.`:'Toca cada uno para ver el detalle.';}
  {const nd=new Date(sd.getFullYear(),sd.getMonth()+1,0).getDate(),v=Array(nd).fill(0);
   for(const x of D.movs)if(x.t==='gas'&&x.w!=='ext'&&x.f.startsWith(sel))v[+x.f.slice(8,10)-1]+=x.m;
   const mx=Math.max(1,...v),top=v.map((m,i)=>[m,i+1]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3),tops=top.map(a=>a[1]);
@@ -616,6 +622,7 @@ function grpOpen(k){const ym=$('aSplit').dataset.ym;if(!ym)return;const G=gasM(y
   $('dayL').innerHTML=`<div class="mov"><div class="nm">Ingresos del mes</div><span class="amt inc">+${fmt(S.ing)}</span></div><div class="mov"><div class="nm">Obligatorios</div><span class="amt">−${fmt(S.ob)}</span></div><div class="mov"><div class="nm">Necesidades</div><span class="amt">−${fmt(S.nec)}</span></div><div class="mov"><div class="nm">Gustos</div><span class="amt">−${fmt(S.gus)}</span></div><div style="display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin-top:10px"><span>Te quedó</span><span>${fmt(S.ing-S.gas)}</span></div>`;$('dayM').hidden=false;return}
  const f={ob:x=>x.bill,nec:x=>!x.bill&&!isG(x.cat),gus:x=>!x.bill&&isG(x.cat)}[k],n={ob:'Obligatorios',nec:'Necesidades',gus:'Gustos'}[k];
  openDet(n+' de '+ymName(ym),G.filter(f),k==='nec'?'Necesidades: mercado, transporte, salud, hogar, educación y préstamos.':k==='gus'?'Gustos: comida fuera, domicilios, café, ocio, ropa, suscripciones y otros.':'')}
+$('aRes').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
 $('aSplit').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
 $('aLeg').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
 $('aCats').addEventListener('click',e=>{const r=e.target.closest('[data-catd]');if(!r)return;const ym=$('aCats').dataset.ym,k=r.dataset.catd;
@@ -631,6 +638,8 @@ $('aDias').addEventListener('click',e=>{const bar=e.target.closest('[data-dia]')
  $('dayM').hidden=false});
 $('dayX').onclick=()=>{$('dayM').hidden=true};$('dayM').addEventListener('click',e=>{if(e.target===$('dayM'))$('dayM').hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dayM').hidden=true});
+document.addEventListener('input',e=>{const el=e.target;if(!el.matches||!el.matches('input[inputmode="numeric"]')||el.id==='cDig')return;
+ const d=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');const nv=d?grp(+d):'';if(nv!==el.value){el.value=nv;try{el.setSelectionRange(nv.length,nv.length)}catch(_){}}});
 $('search').addEventListener('input',renderMovs);$('mFil').addEventListener('change',renderMovs);
 for(const id of['aMes','cmpY','cmpC'])$(id).addEventListener('change',()=>renderAnalisis(model()));
 
