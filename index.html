@@ -262,7 +262,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 21 dic · d</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 21 dic · e</span></p>
 </section>
 </main>
 
@@ -644,7 +644,7 @@ $('aRes').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if
   $('dayT').textContent='Tus gastos fijos mensuales';
   $('dayL').innerHTML=(FM.L.length?FM.L.map(x=>`<div class="mov"><div class="nm">${esc(x.n)}<span>${x.f==='prom'?`Promedio de ${x.k===1?'1 mes':x.k+' meses'} de compras`:x.f==='mensual'?'Mensual':`${fmt(x.v)} ${FL[x.f]} = ${fmt(x.m)} al mes`}</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">Agrega tus pagos obligatorios en la pestaña Pagos.</p>')+
    `<div style="display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin-top:10px"><span>Total al mes</span><span>${fmt(FM.tot)}</span></div>`+
-   `<p class="small" style="margin:4px 0 0">Sale de tus pagos obligatorios: cada uno una sola vez, pasado a valor mensual (el valor es el promedio de tus últimos pagos). Es la cifra que le das al banco cuando te pregunta por tus gastos fijos.</p>`+billsHtml(ym).replace('Tus pagos obligatorios en','Cómo vas con tus pagos de');
+   `<p class="small" style="margin:4px 0 0">Sale de tus pagos obligatorios: cada uno una sola vez, pasado a valor mensual (el valor es el promedio de tus últimos pagos). Es la cifra que le das al banco cuando te pregunta por tus gastos fijos.</p>`;
   $('dayM').hidden=false;return}
  if(k==='var')return openDet('Variables de '+ymName(ym),gasM(ym).filter(x=>!FIJO(x)&&!isG(x.cat)),'Variables: transporte, salud, hogar, educación y préstamos.');
  grpOpen(k)});
