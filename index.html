@@ -262,7 +262,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 21 dic · a</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 21 dic · c</span></p>
 </section>
 </main>
 
@@ -524,8 +524,9 @@ function renderAnalisis(M){
  const S=monthStats(sel),P=monthStats(prevYm),S0=monthStats(ym);
  $('aTitle').textContent=sel===ym?'Este mes: '+MESL[t.getMonth()]:'Mes de '+ymL(sel);
  renderCmp(t);
- {const it=[['ob','Fijos','Obligatorios: arriendo, servicios, tarjetas, créditos',S.ob,'#0f2a5c'],['nec','Variables','Necesidades que cambian: mercado, transporte, salud, hogar',S.nec,'var(--amb)'],['gus','Puedes quitar o bajar','Gustos: domicilios, comida fuera, café, ocio, ropa, suscripciones',S.gus,'var(--stop)']],ib=Math.max(1,S.ing);
-  $('aRes').innerHTML=it.map(([k,n,dsc,v,col])=>`<div data-grp="${k}" role="button" tabindex="0" style="cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px;margin:6px 0;border:1px solid var(--line);border-left:6px solid ${col};border-radius:12px"><div style="flex:1"><b>${n}</b><span class="small" style="display:block">${dsc}</span></div><div style="text-align:right"><strong style="font:800 20px 'Barlow Condensed'">${fmt(v)}</strong><span class="small" style="display:block">${S.ing?Math.round(v/ib*100)+'% de tus ingresos':''}</span></div><span aria-hidden="true">›</span></div>`).join('');
+ {const penF=billsMes(sel).filter(x=>x.st==='pen').reduce((a,x)=>a+x.m,0),GG=gasM(sel).filter(x=>x.w!=='ext'),fj=GG.filter(FIJO).reduce((a,x)=>a+x.m,0),vr=GG.filter(x=>!FIJO(x)&&!isG(x.cat)).reduce((a,x)=>a+x.m,0);
+ const it=[['fij','Fijos',[...D.bills.map(b=>b.n),'Mercado'].join(', '),fj,'#0f2a5c'],['var','Variables','Transporte, salud, hogar, educación, préstamos',vr,'var(--amb)'],['gus','Puedes quitar o bajar','Gustos: domicilios, comida fuera, café, ocio, ropa, suscripciones',S.gus,'var(--stop)']],ib=Math.max(1,S.ing);
+  $('aRes').innerHTML=it.map(([k,n,dsc,v,col])=>`<div data-grp="${k}" role="button" tabindex="0" style="cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px;margin:6px 0;border:1px solid var(--line);border-left:6px solid ${col};border-radius:12px"><div style="flex:1"><b>${n}</b><span class="small" style="display:block">${dsc}</span></div><div style="text-align:right"><strong style="font:800 20px 'Barlow Condensed'">${fmt(v)}</strong><span class="small" style="display:block">${S.ing?Math.round(v/ib*100)+'% de tus ingresos':''}</span>${k==='fij'&&penF?`<span class="small" style="display:block;color:var(--stop)">y faltan ${fmt(penF)}</span>`:''}</div><span aria-hidden="true">›</span></div>`).join('');
   $('aResCap').innerHTML=S.gus>0?`Si bajas a la mitad lo que puedes quitar, ahorras <b>${fmt(S.gus/2)}</b> al mes, unos <b>${fmt(S.gus/2*12)}</b> al año. Toca cada uno para ver el detalle.`:'Toca cada uno para ver el detalle.';}
  {const nd=new Date(sd.getFullYear(),sd.getMonth()+1,0).getDate(),v=Array(nd).fill(0);
   for(const x of D.movs)if(x.t==='gas'&&x.w!=='ext'&&x.f.startsWith(sel))v[+x.f.slice(8,10)-1]+=x.m;
@@ -609,12 +610,23 @@ $('movs').addEventListener('click',e=>{
   save();render();toast('Movimiento actualizado.',()=>{Object.assign(x,old);if(bk)bo.pagos[bk]=old.m;save();render()});return}
  if(e.target.closest('[data-ecan]')){e.stopPropagation();renderMovs()}
 });
-function openDet(title,L,note){const cnt=L.filter(x=>x.w!=='ext'),tot=cnt.reduce((a,x)=>a+x.m,0),ext=L.filter(x=>x.w==='ext');
+function openDet(title,L,note,extra){const cnt=L.filter(x=>x.w!=='ext'),tot=cnt.reduce((a,x)=>a+x.m,0),ext=L.filter(x=>x.w==='ext');
  $('dayT').textContent=title;
- $('dayL').innerHTML=(L.length?L.map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio':x.cat)} · ${x.w==='efe'?'por fuera de la cuenta':x.w==='ext'?'no descontado':'cuenta'}</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">No hay gastos aquí.</p>')+
+ const dup=x=>L.filter(y=>y.bill&&y.bill===x.bill&&(y.mes&&x.mes?y.mes===x.mes:y.m===x.m&&y.f===x.f)).length>1;
+ $('dayL').innerHTML=(L.length?L.map(x=>`<div class="mov"><div class="nm">${esc(x.d||x.cat)}${dup(x)?' <b style="color:var(--stop)">⚠️ repetido</b>':''}<span>${dl(pd(x.f))} · ${esc(x.bill?'Obligatorio'+(mesPago(x)?', pagó '+mesPago(x):''):x.cat)} · ${x.w==='efe'?'por fuera de la cuenta':x.w==='ext'?'no descontado':'cuenta'}</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">No hay gastos aquí.</p>')+
   `<div style="display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin-top:10px"><span>Total</span><span>${fmt(tot)}</span></div>`+
-  `<p class="small" style="margin:4px 0 0">${cnt.length} ${cnt.length===1?'compra':'compras'}${ext.length?`. No incluye ${fmt(ext.reduce((a,x)=>a+x.m,0))} marcados "No descontar"`:''}.${note?' '+note:''}</p>`;
+  `<p class="small" style="margin:4px 0 0">${cnt.length} ${cnt.length===1?'compra':'compras'}${L.some(dup)?'. Lo marcado como repetido parece registrado dos veces: si es así, bórralo en Movimientos con la ✕':''}${ext.length?`. No incluye ${fmt(ext.reduce((a,x)=>a+x.m,0))} marcados "No descontar"`:''}.${note?' '+note:''}</p>`+(extra||'');
  $('dayM').hidden=false}
+function mesPago(x){const b=D.bills.find(y=>y.id===x.bill);if(!b)return'';let k=x.mes;
+ if(!k){const ks=Object.entries(b.pagos||{}).filter(([,v])=>v===x.m).map(([k])=>k);const sib=D.movs.filter(y=>y.bill===x.bill&&y.m===x.m&&!y.mes).sort((a,c)=>a.f.localeCompare(c.f)||a.ts-c.ts);ks.sort();k=ks[sib.indexOf(x)]||''}
+ return k?MesC(b,pd(k)):''}
+function billsMes(ym){const y=+ym.slice(0,4),m=+ym.slice(5,7)-1,a=new Date(y,m,1),z=new Date(y,m+1,0);
+ return D.bills.map(b=>{const du=dues(b,a,z);if(!du.length)return{b,st:'no'};const pen=du.filter(d=>!(b.pagos||{})[ds(d)]);
+  return{b,st:pen.length?'pen':'ok',du:pen[0]||du[0],m:pen.length?Math.round(billAvg(b))*pen.length:du.reduce((s_,d)=>s_+(b.pagos[ds(d)]||0),0)}}).sort((p,q)=>({pen:0,ok:1,no:2}[p.st]-{pen:0,ok:1,no:2}[q.st]))}
+function billsHtml(ym){const B=billsMes(ym);if(!B.length)return'';const pen=B.filter(x=>x.st==='pen').reduce((a,x)=>a+x.m,0);
+ return `<h3 style="margin:16px 0 4px">Tus pagos obligatorios en ${MESL[+ym.slice(5,7)-1]}</h3>`+B.map(x=>`<div class="mov"><div class="nm">${esc(x.b.n)}<span>${x.st==='ok'?'✅ Pagado':x.st==='pen'?`⏳ Por pagar · vence ${dl(x.du)}`:`No vence este mes (${(FREQ[x.b.freq||'mensual']||'').toLowerCase()})`}</span></div><span class="amt">${x.st==='no'?'—':fmt(x.m)}</span></div>`).join('')+
+  (pen?`<div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px"><span>Falta por pagar</span><span>${fmt(pen)}</span></div>`:'')}
+const FIJO=x=>!!x.bill||x.cat==='Mercado';
 const gasM=ym=>D.movs.filter(x=>x.t==='gas'&&x.f.startsWith(ym)).sort((a,b)=>b.m-a.m);
 const ymName=ym=>MESL[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
 function grpOpen(k){const ym=$('aSplit').dataset.ym;if(!ym)return;const G=gasM(ym);
@@ -622,7 +634,10 @@ function grpOpen(k){const ym=$('aSplit').dataset.ym;if(!ym)return;const G=gasM(y
   $('dayL').innerHTML=`<div class="mov"><div class="nm">Ingresos del mes</div><span class="amt inc">+${fmt(S.ing)}</span></div><div class="mov"><div class="nm">Obligatorios</div><span class="amt">−${fmt(S.ob)}</span></div><div class="mov"><div class="nm">Necesidades</div><span class="amt">−${fmt(S.nec)}</span></div><div class="mov"><div class="nm">Gustos</div><span class="amt">−${fmt(S.gus)}</span></div><div style="display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin-top:10px"><span>Te quedó</span><span>${fmt(S.ing-S.gas)}</span></div>`;$('dayM').hidden=false;return}
  const f={ob:x=>x.bill,nec:x=>!x.bill&&!isG(x.cat),gus:x=>!x.bill&&isG(x.cat)}[k],n={ob:'Obligatorios',nec:'Necesidades',gus:'Gustos'}[k];
  openDet(n+' de '+ymName(ym),G.filter(f),k==='nec'?'Necesidades: mercado, transporte, salud, hogar, educación y préstamos.':k==='gus'?'Gustos: comida fuera, domicilios, café, ocio, ropa, suscripciones y otros.':'')}
-$('aRes').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
+$('aRes').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(!t)return;const k=t.dataset.grp,ym=$('aSplit').dataset.ym;
+ if(k==='fij')return openDet('Fijos de '+ymName(ym),gasM(ym).filter(FIJO),'Fijos: pagos obligatorios y mercado. Arriba solo sale lo que ya pagaste.',billsHtml(ym));
+ if(k==='var')return openDet('Variables de '+ymName(ym),gasM(ym).filter(x=>!FIJO(x)&&!isG(x.cat)),'Variables: transporte, salud, hogar, educación y préstamos.');
+ grpOpen(k)});
 $('aSplit').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
 $('aLeg').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if(t)grpOpen(t.dataset.grp)});
 $('aCats').addEventListener('click',e=>{const r=e.target.closest('[data-catd]');if(!r)return;const ym=$('aCats').dataset.ym,k=r.dataset.catd;
@@ -665,7 +680,7 @@ function openPay(id){const b=D.bills.find(x=>x.id===id);if(!b)return;location.ha
 $('payCancel').onclick=()=>$('payBox').hidden=true;
 $('payForm').addEventListener('submit',e=>{e.preventDefault();const b=D.bills.find(x=>x.id===$('payId').value);const m=num($('payAmt').value);if(!b||!(m>0))return;
  const t=today();const key=$('payMes').value;if(!key){$('payMes').focus();return}b.pagos={...(b.pagos||{}),[key]:m};
- const x={id:uid(),t:'gas',m,cat:'Obligatorios',d:b.n,f:$('payDate').value||ds(t),w:$('payW').value,ts:Date.now(),bill:b.id};D.movs.push(x);save();$('payBox').hidden=true;render();
+ const x={id:uid(),t:'gas',m,cat:'Obligatorios',d:b.n,f:$('payDate').value||ds(t),w:$('payW').value,ts:Date.now(),bill:b.id,mes:key};D.movs.push(x);save();$('payBox').hidden=true;render();
  toast(b.n+' pagado.',()=>{delete b.pagos[key];D.movs=D.movs.filter(y=>y.id!==x.id);save();render()})});
 
 /* ---------- clics generales ---------- */
