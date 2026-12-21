@@ -262,7 +262,7 @@ nav.tabs a.plus span.p{width:48px;height:48px;border-radius:50%;background:var(-
   <span id="wipeAsk" hidden><span class="small">¿Seguro? No se puede deshacer. </span><button type="button" class="sm" id="wipeYes">Sí, borrar</button> <button type="button" class="sm alt" id="wipeNo">No</button></span>
  </div>
  <button class="alt wide" id="updBtn" type="button" style="margin-top:10px">Buscar actualización</button>
- <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 21 dic · f</span></p>
+ <p class="cred">SAMPAO FINANZAS · Desarrollado por <b>Edder Mora</b><br><span style="opacity:.6">Versión 21 dic · g</span></p>
 </section>
 </main>
 
@@ -627,7 +627,7 @@ function billsHtml(ym){const B=billsMes(ym);if(!B.length)return'';const pen=B.fi
  return `<h3 style="margin:16px 0 4px">Tus pagos obligatorios en ${MESL[+ym.slice(5,7)-1]}</h3>`+B.map(x=>`<div class="mov"><div class="nm">${esc(x.b.n)}<span>${x.st==='ok'?'✅ Pagado':x.st==='pen'?`⏳ Por pagar · vence ${dl(x.du)}`:`No vence este mes (${(FREQ[x.b.freq||'mensual']||'').toLowerCase()})`}</span></div><span class="amt">${x.st==='no'?'—':fmt(x.m)}</span></div>`).join('')+
   (pen?`<div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px"><span>Falta por pagar</span><span>${fmt(pen)}</span></div>`:'')}
 const FMUL={quincenal:2,mensual:1,bimestral:1/2,trimestral:1/3,anual:1/12};
-function fijosMes(ref){const L=D.bills.map(b=>{const v=Math.round(billAvg(b)),f=b.freq||'mensual';return{n:b.n,f,v,m:Math.round(v*(FMUL[f]??1))}});
+function fijosMes(ref){const L=D.bills.map(b=>{const v=Math.round(b.prom||billAvg(b)),f=b.freq||'mensual';return{n:b.n,f,v,m:Math.round(v*(FMUL[f]??1))}});
 
  return{L:L.sort((a,b)=>b.m-a.m),tot:L.reduce((a,x)=>a+x.m,0)}}
 const FIJO=x=>!!x.bill||x.cat==='Mercado';
@@ -643,7 +643,7 @@ $('aRes').addEventListener('click',e=>{const t=e.target.closest('[data-grp]');if
   $('dayT').textContent='Tus gastos fijos mensuales';
   $('dayL').innerHTML=(FM.L.length?FM.L.map(x=>`<div class="mov"><div class="nm">${esc(x.n)}<span>${x.f==='prom'?`Promedio de ${x.k===1?'1 mes':x.k+' meses'} de compras`:x.f==='mensual'?'Mensual':`${fmt(x.v)} ${FL[x.f]} = ${fmt(x.m)} al mes`}</span></div><span class="amt">${fmt(x.m)}</span></div>`).join(''):'<p class="empty">Agrega tus pagos obligatorios en la pestaña Pagos.</p>')+
    `<div style="display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin-top:10px"><span>Total al mes</span><span>${fmt(FM.tot)}</span></div>`+
-   `<p class="small" style="margin:4px 0 0">Sale de tus pagos obligatorios: cada uno una sola vez, pasado a valor mensual (el valor es el promedio de tus últimos pagos). Es la cifra que le das al banco cuando te pregunta por tus gastos fijos.</p>`;
+   `<p class="small" style="margin:4px 0 0">Sale de tus pagos obligatorios: cada uno una sola vez, pasado a valor mensual (con el valor que pusiste en cada pago). Es la cifra que le das al banco cuando te pregunta por tus gastos fijos.</p>`;
   $('dayM').hidden=false;return}
  if(k==='var')return openDet('Variables de '+ymName(ym),gasM(ym).filter(x=>!FIJO(x)&&!isG(x.cat)),'Variables: transporte, salud, hogar, educación y préstamos.');
  grpOpen(k)});
